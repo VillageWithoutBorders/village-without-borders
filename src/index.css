@@ -8582,3 +8582,7 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
   html:not(.simple) .header-nav > .header-btn, html:not(.simple) .header-nav > .app-menu { flex: 0 1 220px; }
   html:not(.simple) .header-nav > .places-inline { flex: 0 1 600px; }
 }
+
+/* Dec 5: Check your email screen, also reached from Sign in */
+.check-email .check-email-wait { font-size: 0.9375rem; color: var(--text-secondary); margin: 0.25rem 0 0; text-align: center; }
+.check-email .check-email-fix { display: block; margin: 0.75rem auto 0; min-height: 44px; font-size: 1rem; }

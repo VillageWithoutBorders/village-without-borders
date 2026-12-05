@@ -10,7 +10,9 @@ import { NotificationsProvider } from './context/NotificationsContext'
 import AppIconBadge from './components/AppIconBadge'
 import Layout from './pages/Layout'
 import FirstVillage from './components/FirstVillage'
-import { needsFirstVillage } from './utils/firstVillage'
+import FirstInstall from './components/FirstInstall'
+import { needsFirstInstall } from './utils/firstInstall'
+import { needsFirstVillage, firstRunPaused } from './utils/firstVillage'
 import { AdminDialogHost } from './components/AdminDialog'
 import Welcome from './pages/Welcome'
 import Login from './pages/Login'
@@ -202,6 +204,8 @@ function ProfileWait() {
 function ProtectedRoute({ children }) {
   const { user, profile, loading, refreshProfile, mfaRequired } = useAuth()
   const { pathname } = useLocation()
+  // Dec 5: after Find your village, new accounts get one "Keep VWB one tap away" step.
+  const [installAsked, setInstallAsked] = useState(false)
   if (loading) return null
   // Signed out (Nov 3, flow map): the front door shows the short Welcome page,
   // so new people see Sign up first. Links to a page inside the app still go to Sign in.
@@ -217,6 +221,7 @@ function ProtectedRoute({ children }) {
   if (!profile.guidelines_accepted_at) return <CommunityGuidelines onAgree={refreshProfile} />
   // New members: find your village next (once), before Simple view and the tour.
   if (needsFirstVillage(profile, user)) return <FirstVillage />
+  if (!installAsked && !firstRunPaused(pathname) && needsFirstInstall(user)) return <FirstInstall onDone={() => setInstallAsked(true)} />
   return children
 }
 

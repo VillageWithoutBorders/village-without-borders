@@ -66,13 +66,27 @@ export default function Login() {
   // Human check (Turnstile). A token works once, so bump captchaKey after
   // every try to get a fresh one.
   const [captcha, setCaptcha] = useState('')
+  // After sign up: a "Check your email" screen with Resend, instead of a line on the sign-in form.
+  // Dec 5: the same screen also opens from Sign in, when the email isn't confirmed
+  // yet or someone taps "Didn't get your email?", so a lost link is never a dead end.
+  const [sentTo, setSentTo] = useState('')
+  const [sentFrom, setSentFrom] = useState('signup') // 'signup' | 'signin' (not confirmed) | 'lost' (asked for a new link)
+  const [resendNote, setResendNote] = useState('')
+  const [resendWait, setResendWait] = useState(0)
   const [captchaKey, setCaptchaKey] = useState(0)
   const needCaptcha = !!TURNSTILE_SITE_KEY && !captcha
   // A token from another screen can be stale or used up. Start fresh
   // whenever the screen changes, so Safari gets a clean check.
-  useEffect(() => { setCaptcha(''); setCaptchaKey((k) => k + 1) }, [mode, step, wantAmbassador])
+  useEffect(() => { setCaptcha(''); setCaptchaKey((k) => k + 1) }, [mode, step, wantAmbassador, sentTo])
   // Say why the button is grey instead of leaving people stuck.
   const captchaHint = needCaptcha ? <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: '0 0 0.75rem' }}>{t('Finish the "are you a person?" check above. On iPhone it can take a few seconds or ask you to tap a box.')}</p> : null
+
+  // 60-second wait between resends, so nobody hits the email limit by tapping twice.
+  useEffect(() => {
+    if (resendWait <= 0) return
+    const id = setTimeout(() => setResendWait((w) => w - 1), 1000)
+    return () => clearTimeout(id)
+  }, [resendWait])
 
   // If the ban check just signed this account out, explain why once.
   const [error, setError] = useState(() => {
@@ -82,9 +96,6 @@ export default function Login() {
     return ''
   })
   const [message, setMessage] = useState('')
-  // After sign up: a "Check your email" screen with Resend, instead of a line on the sign-in form.
-  const [sentTo, setSentTo] = useState('')
-  const [resendNote, setResendNote] = useState('')
   const [resending, setResending] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -128,6 +139,11 @@ export default function Login() {
       if (isCaptchaError(error)) { setError(CAPTCHA_MESSAGE); setSubmitting(false); return }
       if (error.code === 'user_banned' || /banned/i.test(error.message || '')) {
         setError(BANNED_MESSAGE)
+        setSubmitting(false)
+        return
+      }
+      if (error.code === 'email_not_confirmed' || /not confirmed/i.test(error.message || '')) {
+        openCheckEmail(email.trim(), 'signin')
         setSubmitting(false)
         return
       }
@@ -185,7 +201,7 @@ export default function Login() {
     if (wantAmbassador) {
       try { localStorage.setItem('vwb_ambassador_pending', JSON.stringify(ambassadorPending)) } catch { /* private mode: saved on the account too */ }
     }
-    setSentTo(email.trim())
+    openCheckEmail(email.trim(), 'signup')
     setMode('signin')
     setStep(1)
     setSubmitting(false)
@@ -200,29 +216,63 @@ export default function Login() {
 
   const strength = passwordStrength(password)
 
-  async function resendConfirm() {
-    setResending(true); setResendNote('')
-    const { error: rErr } = await supabase.auth.resend({ type: 'signup', email: sentTo })
-    setResending(false)
-    if (rErr) { console.error('Failed to resend confirmation email:', rErr); setResendNote("We couldn't send it again just now. Wait a minute and try again."); return }
-    setResendNote('Sent again. It can take a few minutes.')
+  function openCheckEmail(to, from) {
+    setSentTo(to); setSentFrom(from); setResendNote(''); setError('')
+    // Right after sign up the first email just went out, so wait a minute before resending.
+    setResendWait(from === 'signup' ? 60 : 0)
   }
 
-  // ---- Check your email (right after sign up) ----
+  function lostLink() {
+    if (!email.trim()) { setError('Type your email above first, then tap "Didn\'t get your email?"'); return }
+    openCheckEmail(email.trim(), 'lost')
+  }
+
+  // The answer never says whether an account exists, so this can't be used to
+  // check who is on VWB. The human check token is sent too: Supabase asks for it.
+  async function resendConfirm() {
+    if (resendWait > 0) return
+    if (needCaptcha) { setResendNote(''); setError(CAPTCHA_MESSAGE); return }
+    setResending(true); setResendNote(''); setError('')
+    const { error: rErr } = await supabase.auth.resend({ type: 'signup', email: sentTo, options: { captchaToken: captcha || undefined, emailRedirectTo: window.location.origin } })
+    setResending(false)
+    setCaptchaKey((k) => k + 1)
+    if (rErr) {
+      if (isCaptchaError(rErr)) { setError(CAPTCHA_MESSAGE); return }
+      if (rErr.status === 429 || /rate limit|too many|seconds/i.test(rErr.message || '')) { setError('Too many tries for now. Wait a few minutes, then try again.'); setResendWait(60); return }
+      console.error('Failed to resend confirmation email:', rErr)
+      setError("We couldn't send it just now. Wait a minute and try again. Still stuck? Email info@villagewithoutborders.org.")
+      return
+    }
+    setResendNote('If that email has an account waiting, we sent a new link. It can take a few minutes.')
+    setResendWait(60)
+  }
+
+  // ---- Check your email (after sign up, or a lost link from Sign in) ----
   if (sentTo) {
+    const fromSignin = sentFrom !== 'signup'
     return (
       <div className="login-page">
         <div className="login-card">
           <div className="login-header">
             <h1>{t('Check your email')}</h1>
-            <p className="login-subtitle">{t('One last step')}</p>
+            <p className="login-subtitle">{t(sentFrom === 'signin' ? 'Your email is not confirmed yet' : sentFrom === 'lost' ? 'Get a new link' : 'One last step')}</p>
           </div>
           <div className="login-form check-email">
-            <p>{t('We sent a link to')} <b>{sentTo}</b>. {t('Tap it to finish making your account, then come back and sign in.')}</p>
+            {fromSignin
+              ? <p>{t(sentFrom === 'lost' ? 'We can send a new confirm link to' : 'Before you can sign in, tap the link we emailed to')} <b>{sentTo}</b>. {t(sentFrom === 'lost' ? 'Tap it to finish making your account, then come back and sign in.' : 'Lost it? Send a new one below.')}</p>
+              : <p>{t('We sent a link to')} <b>{sentTo}</b>. {t('Tap it to finish making your account, then come back and sign in.')}</p>}
             <p>{t("Can't find it? Look in Spam, Junk, or Promotions. It comes from Village Without Borders.")}</p>
             {resendNote && <p className="form-success" role="status">{t(resendNote)}</p>}
-            <button type="button" className="btn btn-outline btn-full" onClick={resendConfirm} disabled={resending}>{t(resending ? 'Sending...' : 'Send it again')}</button>
-            <button type="button" className="btn btn-primary btn-full" onClick={() => { setSentTo(''); setResendNote('') }}>{t('I tapped the link. Sign in')}</button>
+            {error && <p className="form-error" role="alert">{t(error)}</p>}
+            <Turnstile onToken={setCaptcha} resetKey={captchaKey} />{captchaHint}
+            <button type="button" className={'btn btn-full ' + (fromSignin ? 'btn-primary' : 'btn-outline')} onClick={resendConfirm} disabled={resending || resendWait > 0 || needCaptcha} aria-describedby={resendWait > 0 ? 'resend-wait' : undefined}>
+              {t(resending ? 'Sending...' : fromSignin ? 'Send me a new link' : 'Send it again')}
+            </button>
+            {resendWait > 0 && <p id="resend-wait" className="check-email-wait" aria-live="off">{t('You can send another in {n} seconds.', { n: resendWait })}</p>}
+            <button type="button" className={'btn btn-full ' + (fromSignin ? 'btn-outline' : 'btn-primary')} onClick={() => { setSentTo(''); setResendNote(''); setError('') }}>{t('I tapped the link. Sign in')}</button>
+            <button type="button" className="link-button check-email-fix" onClick={() => { setSentTo(''); setResendNote(''); setError(''); setMode(fromSignin ? 'signin' : 'signup') }}>
+              {t('Wrong email? Fix it')}
+            </button>
           </div>
         </div>
       </div>
@@ -263,6 +313,10 @@ export default function Login() {
                 {t('Forgot password?')}
               </button>
             )}
+            {/* Dec 5: a lost confirm email is never a dead end. */}
+            <button type="button" className="link-button" onClick={lostLink} style={{ fontSize: '0.95rem', minHeight: '44px' }}>
+              {t("Didn't get your email?")}
+            </button>
             <Turnstile onToken={setCaptcha} resetKey={captchaKey} />{captchaHint}
             <button type="submit" className="btn btn-primary btn-full" disabled={submitting || needCaptcha}>
               {t(submitting ? 'Signing in...' : 'Sign in')}
