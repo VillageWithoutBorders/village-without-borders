@@ -1,3 +1,5 @@
+// First, before Supabase reads the address: an expired or used email link (see linkTrouble.js).
+import './utils/linkTrouble'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

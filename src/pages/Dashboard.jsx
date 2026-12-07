@@ -5,6 +5,7 @@ import { supabase } from '../supabaseClient'
 import { peekReturnTo } from '../utils/returnTo'
 import PushBanner from '../components/PushBanner'
 import InstallBanner from '../components/InstallBanner'
+import MakeItYoursBanner from '../components/MakeItYoursBanner'
 import RecoveryNudge from '../components/RecoveryNudge'
 import AmbassadorBanner from '../components/AmbassadorBanner'
 import { NeedsYou, YourPlaces, ComingUp } from '../components/TodayParts'
@@ -144,6 +145,7 @@ export default function Dashboard({ embedded = false, extra = null }) {
       {/* One setup reminder at a time: only the first one that has something to say shows. */}
       <div className="today-setup">
         <VillageAsk />
+        <MakeItYoursBanner />
         <PushBanner />
         <RecoveryNudge />
         <InstallBanner />
