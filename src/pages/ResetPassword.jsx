@@ -12,6 +12,9 @@ export default function ResetPassword() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [ready, setReady] = useState(false)
+  // Dec 7: never "Loading..." forever. After 6 seconds with no reset session, the
+  // link is old or used, so say so and offer a new one.
+  const [gaveUp, setGaveUp] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -25,7 +28,8 @@ export default function ResetPassword() {
       if (error) { console.error('Failed to check for a recovery session:', error); return }
       if (session) setReady(true)
     })
-    return () => subscription.unsubscribe()
+    const slow = setTimeout(() => setGaveUp(true), 6000)
+    return () => { clearTimeout(slow); subscription.unsubscribe() }
   }, [])
 
   async function handleSubmit(e) {
@@ -52,9 +56,14 @@ export default function ResetPassword() {
             <h1>Village Without Borders</h1>
             <p className="login-subtitle">{t('Reset your password')}</p>
           </div>
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem 1rem' }}>
-            {t('Loading... If this takes more than a few seconds, try clicking the reset link in your email again.')}
-          </p>
+          {gaveUp ? (
+            <div className="login-form">
+              <p role="status" style={{ color: 'var(--text)', lineHeight: 1.5 }}>{t('This reset link is not working. It may have expired, or it was already used.')}</p>
+              <button type="button" className="btn btn-primary btn-full" style={{ minHeight: 48 }} onClick={() => navigate('/login?link=reset', { replace: true })}>{t('Get a new reset link')}</button>
+            </div>
+          ) : (
+            <p role="status" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem 1rem' }}>{t('Loading...')}</p>
+          )}
         </div>
       </div>
     )

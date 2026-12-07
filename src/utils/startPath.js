@@ -23,3 +23,14 @@ export function leaveSetup() { leftThisVisit = true }
 export function needsFullSetup(user, profile) {
   return !leftThisVisit && startPath(user) === 'full' && setupWaiting(profile)
 }
+
+// Dec 7: offer avatar/skills/cottage setup as an optional card (one sign-up for
+// everyone). Only accounts made since setup began (Nov 1) and not on the old
+// Full setup path, which already opens /setup by itself. Older accounts are
+// never nudged, in case their setup_done_at was left empty.
+const SETUP_BEGAN = Date.parse('2026-11-01T00:00:00Z')
+export function offerMakeItYours(user, profile) {
+  if (!setupWaiting(profile) || startPath(user) === 'full') return false
+  const made = Date.parse(user?.created_at || '')
+  return !!made && made >= SETUP_BEGAN
+}

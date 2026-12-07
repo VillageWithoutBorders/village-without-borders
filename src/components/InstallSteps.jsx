@@ -18,6 +18,7 @@ export default function InstallSteps({ isIOS }) {
         <li>{t('Open this page in Safari.')}</li>
         <li>{t('Tap the Share button. It is a square with an arrow pointing up.')}</li>
         <li>{t('Tap "Add to Home Screen," then tap "Add."')}</li>
+        <li>{t('Open VWB from your home screen and sign in one more time. iPhones keep the home screen app separate from Safari.')}</li>
       </> : kind === 'computer' ? <>
         <li>{t('Look at the right end of the address bar for the install button. It looks like a screen with an arrow.')}</li>
         <li>{t('Or open the browser menu and choose "Install."')}</li>

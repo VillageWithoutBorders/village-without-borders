@@ -9,6 +9,7 @@ import { loadSkillCategories } from '../utils/skillGroups'
 import AvatarBuilder, { AvatarPreview } from '../components/AvatarBuilder'
 import AvailabilityPicker, { availabilityDisplayString } from '../components/AvailabilityPicker'
 import Icon from '../components/Icon'
+import AmbassadorApply from '../components/AmbassadorApply'
 import { tell } from '../components/AdminDialog'
 import { ADMIN_REQUESTS_OPEN } from '../data/adminTeam'
 import { useT, t } from '../utils/lang'
@@ -54,18 +55,8 @@ export default function Profile() {
   const [ambAvailability, setAmbAvailability] = useState('')
   const [ambInterests, setAmbInterests] = useState('')
 
-  const [showAmbassadorSignup, setShowAmbassadorSignup] = useState(false)
-  const [ambSignupSkills, setAmbSignupSkills] = useState([])
-  const [ambSignupAvailability, setAmbSignupAvailability] = useState('')
-  const [ambSignupInterests, setAmbSignupInterests] = useState('')
-  // Opt-in, off by default: Campfire is a group chat, and defaulting people
-  // into push notifications for it is what led to the overwhelm this field
-  // exists to prevent. They can flip it on any time from Campfire's own
-  // settings panel too.
-  const [ambSignupCampfireNotify, setAmbSignupCampfireNotify] = useState(false)
-  const [ambSignupSaving, setAmbSignupSaving] = useState(false)
-  const [ambSignupError, setAmbSignupError] = useState('')
-  const [ambSignupHowKnown, setAmbSignupHowKnown] = useState('')
+  // Dec 7: /profile?apply=1 (from the Apply buttons elsewhere) opens the application right away.
+  const [showAmbassadorSignup, setShowAmbassadorSignup] = useState(() => new URLSearchParams(window.location.search).get('apply') === '1')
   // The most recent Ambassador application, so the page can say "your
   // application is in" instead of offering the signup form again.
   const [ambApplication, setAmbApplication] = useState(null)
@@ -135,9 +126,6 @@ export default function Profile() {
     setSelectedSkills((prev) => prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill])
   }
 
-  function toggleAmbSignupSkill(skill) {
-    setAmbSignupSkills((prev) => prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill])
-  }
 
   function startEditing() { setEditing(true); setMessage(''); setError('') }
 
@@ -178,32 +166,6 @@ export default function Profile() {
     }
     await refreshProfile()
     setMessage(t('Profile saved.')); setEditing(false); setSaving(false)
-  }
-
-  async function handleAmbassadorSignup() {
-    if (ambSignupSkills.length === 0) { setAmbSignupError(t('Pick at least one skill you can help with.')); return }
-    if (!ambSignupHowKnown.trim()) { setAmbSignupError(t('Tell us how you know this community, or who can vouch for you.')); return }
-    setAmbSignupSaving(true); setAmbSignupError('')
-    // Details about you save right away. The Ambassador badge does not: an
-    // admin hands it out when they approve the application, and the database
-    // makes sure nobody can skip that step.
-    const { error: updateError } = await supabase.from('helper_profiles').update({
-      skills: ambSignupSkills,
-      availability: ambSignupAvailability.trim(), interests: ambSignupInterests.trim(), is_available: true,
-      campfire_notifications_enabled: ambSignupCampfireNotify,
-    }).eq('user_id', user.id)
-    reportError('handleAmbassadorSignup', updateError)
-    if (updateError) { setAmbSignupError(t('Something went wrong. Try again.')); setAmbSignupSaving(false); return }
-    const { data: waiting, error: waitingError } = await supabase.from('ambassador_applications').select('id').eq('user_id', user.id).eq('status', 'pending').limit(1).maybeSingle()
-    reportError('handleAmbassadorSignup:existing', waitingError)
-    if (!waiting) {
-      const { data: app, error: appError } = await supabase.from('ambassador_applications').insert({ user_id: user.id, how_known: ambSignupHowKnown.trim() }).select('id, status, created_at').single()
-      reportError('handleAmbassadorSignup:apply', appError)
-      if (appError) { setAmbSignupError(t('Something went wrong sending your application. Try again.')); setAmbSignupSaving(false); return }
-      setAmbApplication(app)
-    }
-    await refreshProfile()
-    setShowAmbassadorSignup(false); setMessage(t('Application sent. An admin will look it over, and you will get a notification when there is an answer.')); setAmbSignupSaving(false)
   }
 
   async function loadAdminAppStatus() {
@@ -402,61 +364,20 @@ export default function Profile() {
           </div>
         )}
 
-        {!profile?.is_hope_ambassador && !isAdmin && ambApplication?.status !== 'pending' && !showAmbassadorSignup && (
-          <button onClick={() => setShowAmbassadorSignup(true)} style={{ display: "flex", alignItems: "center", gap: "0.75rem", width: "100%", marginTop: "0.75rem", padding: "0.75rem", background: "linear-gradient(135deg, var(--warn-bg), var(--warn-bg))", border: "2px solid var(--warn)", borderRadius: "12px", cursor: "pointer", textAlign: "left" }}>
-            <span style={{ fontSize: "1.5rem" }}><Icon name="megaphone" /></span>
-            <div>
-              <span style={{ display: "block", color: "var(--warn)", fontWeight: 700, fontSize: "0.95rem" }}>{t('Become a Hope Ambassador')}</span>
-              <span style={{ color: "var(--text-muted)", fontSize: "0.8125rem" }}>{t('Post in Announcements and join the Ambassadors board. Apply above')} &#8594;</span>
-            </div>
-          </button>
-        )}
 
         {!profile?.is_hope_ambassador && showAmbassadorSignup && (
-          <div className="amb-signup-form">
-            <h2 className="amb-signup-title">{t('Hope Ambassador Application')}</h2>
-            <p className="amb-signup-desc" style={{ marginBottom: '1rem' }}>
-              {t('Tell us a little about how you can help.')}
-            </p>
-            <div className="later-note">
-              <span className="later-note-icon" aria-hidden="true"><Icon name="sprout" /></span>
-              <span>{t('No need to get it perfect. Pick at least one skill to start. You can change your skills anytime by editing your Profile.')}</span>
-            </div>
-            <div className="form-field">
-              <label>{t('What skills can you offer?')}</label>
-              <GroupedSkillChips selected={ambSignupSkills} skills={skillOptions} renderChip={(skill) => (
-                <button key={skill} type="button" className={`skill-chip ${ambSignupSkills.includes(skill) ? 'active' : ''}`} onClick={() => toggleAmbSignupSkill(skill)}>
-                  {t(skill)}
-                </button>
-              )} />
-            </div>
-            <div className="form-field">
-              <label>{t('When are you usually available?')}</label>
-              <AvailabilityPicker value={ambSignupAvailability} onChange={setAmbSignupAvailability} />
-            </div>
-            <div className="form-field">
-              <label htmlFor="ambAbout">{t('Anything else you want neighbors to know?')}</label>
-              <textarea id="ambAbout" value={ambSignupInterests} onChange={(e) => setAmbSignupInterests(e.target.value)} placeholder={t('Your experience, why you want to help, or anything else')} rows={3} />
-            </div>
-            <div className="form-field">
-              <label htmlFor="ambHowKnown">{t('How do you know this community, or who can vouch for you?')}</label>
-              <textarea id="ambHowKnown" value={ambSignupHowKnown} onChange={(e) => setAmbSignupHowKnown(e.target.value)} placeholder={t('A neighbor, a group, an event, or a name an admin can reach out to')} rows={2} />
-            </div>
-            <label className="checkbox-field" style={{ background: 'var(--green-light)', borderRadius: '10px', padding: '0.75rem 1rem', alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={ambSignupCampfireNotify} onChange={(e) => setAmbSignupCampfireNotify(e.target.checked)} />
-              <span>
-                <strong style={{ display: 'block', marginBottom: '0.15rem' }}>{t('Notify me about Village Square messages')}</strong>
-                {t("The Village Square holds Announcements, the Ambassadors board, and your village chat. Leave this unchecked and you can still read it anytime, you just won't get a push for every message. Change this later from Village Square's settings.")}
-              </span>
-            </label>
-            {ambSignupError && <p className="form-error" role="alert">{ambSignupError}</p>}
-            <div className="form-row" style={{ marginTop: '0.5rem' }}>
-              <button type="button" className="btn btn-outline" onClick={() => { setShowAmbassadorSignup(false); setAmbSignupSkills([]); setAmbSignupAvailability(''); setAmbSignupInterests(''); setAmbSignupCampfireNotify(false); setAmbSignupError('') }} disabled={ambSignupSaving}>{t('Cancel')}</button>
-              <button type="button" className="btn btn-primary" onClick={handleAmbassadorSignup} disabled={ambSignupSaving} style={{ flex: 1 }}>
-                {t(ambSignupSaving ? 'Sending...' : 'Send application')}
-              </button>
-            </div>
-          </div>
+          <AmbassadorApply
+            user={user}
+            profile={profile}
+            skillOptions={skillOptions}
+            onCancel={() => setShowAmbassadorSignup(false)}
+            onSent={async (app) => {
+              if (app) setAmbApplication(app)
+              await refreshProfile()
+              setShowAmbassadorSignup(false)
+              setMessage(t('Application sent. An admin will look it over, and you will get a notification when there is an answer.'))
+            }}
+          />
         )}
 
         {message && <p className="form-success" role="status" style={{ marginTop: '1rem' }}>{message}</p>}

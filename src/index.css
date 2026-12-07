@@ -8586,3 +8586,22 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
 /* Dec 5: Check your email screen, also reached from Sign in */
 .check-email .check-email-wait { font-size: 0.9375rem; color: var(--text-secondary); margin: 0.25rem 0 0; text-align: center; }
 .check-email .check-email-fix { display: block; margin: 0.75rem auto 0; min-height: 44px; font-size: 1rem; }
+
+/* Dec 7: expired or used email link notice on Sign in (utils/linkTrouble.js) */
+.link-trouble { background: var(--warn-bg); border: 2px solid var(--warn); border-radius: 10px; padding: 0.75rem 1rem; margin: 0 0 1rem; line-height: 1.5; color: var(--text); }
+.link-trouble b { display: block; margin-bottom: 0.25rem; }
+.link-trouble p { margin: 0.25rem 0 0; }
+
+/* Dec 7: Hope Ambassador application, 3 short steps (AmbassadorApply.jsx) */
+.amb-apply { scroll-margin-top: 5.5rem; }
+.amb-apply-kicker { margin: 0 0 0.25rem; font-size: 0.9375rem; color: var(--text-secondary); }
+.amb-apply .amb-signup-title { outline: none; margin: 0.75rem 0 0.5rem; }
+.amb-apply-set { border: 0; padding: 0; margin: 0 0 1.25rem; min-width: 0; }
+.amb-apply-set legend { padding: 0; margin: 0 0 0.5rem; font-weight: 700; font-size: 1rem; color: var(--text); }
+.amb-apply-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.amb-apply-choices-col { flex-direction: column; }
+.amb-apply-choice { min-height: 48px; padding: 0.5rem 1rem; border: 2px solid var(--border-strong, var(--border)); border-radius: 12px; background: var(--surface, transparent); color: var(--text); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; flex: 1 1 auto; }
+.amb-apply-choice.on { background: var(--green); border-color: var(--green); color: var(--white); font-weight: 700; }
+.amb-apply-choice:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.amb-apply-nav { margin-top: 1rem; }
+.amb-apply-nav .btn { min-height: 48px; }
