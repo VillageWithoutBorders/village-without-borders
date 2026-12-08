@@ -4494,9 +4494,9 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 }
 
 /* ---------- Community guidelines walkthrough ----------
-   Phones: fills the screen, Back/Next sit at the bottom in thumb reach.
-   Bigger screens: one centered card, with the buttons right under the
-   words instead of far down at the bottom of a tall window. */
+   Dec 8 (Jade): Back/Next sit right under the words on every screen size.
+   On phones they used to be pinned to the bottom, which pushed them below
+   the edge of the screen behind the browser's own bars. */
 .guide-column {
   max-width: 480px;
   width: 100%;
@@ -4508,9 +4508,25 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 }
 
 .guide-card {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
+}
+
+.guide-nav {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+  background: inherit;
+  background-color: var(--bg);
+  z-index: 1;
+}
+
+.guide-terms-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
 }
 
 @media (min-width: 768px) and (min-height: 560px) {
