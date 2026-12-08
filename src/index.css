@@ -8645,3 +8645,19 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
 html.text-largest .tour-title { font-size: 24px; }
 html.text-largest .tour-body { font-size: 20px; line-height: 1.45; }
 html.text-largest .tour-hint { font-size: 17px; }
+
+/* Dec 8 (Jade's phone): avatar maker on phones. The small picture and the part buttons stay
+   pinned under the top bar while the choices scroll, Cancel and Save stay pinned above the
+   bottom bar, and the round ? hides here, since anywhere it floats it covers some choices. */
+.ab-pin-pic { display: none; }
+@media (max-width: 767px) {
+  .ab-pin { position: sticky; top: var(--header-height); z-index: 5; display: flex; align-items: center; gap: 0.5rem; margin: 0 -1rem 0.75rem; padding: 0.5rem 1rem; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .ab-pin-pic { display: block; flex: none; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface-2); object-fit: cover; }
+  .ab-pin .ab-parts { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 2px 2px 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .ab-pin .ab-part { flex: none; white-space: nowrap; }
+  .ab-actions-pin { position: sticky; bottom: calc(var(--tab-height) + env(safe-area-inset-bottom, 0px)); z-index: 5; margin: 0 -1rem; padding: 0.75rem 1rem; background: var(--bg); border-top: 1px solid var(--border); }
+  body:has(.ab-actions-pin) .what-btn { display: none; }
+  /* Setup (/setup) has no top or bottom bar: pin to the screen edges. */
+  .app-main-focus .ab-pin { top: 0; }
+  .app-main-focus .ab-actions-pin { bottom: env(safe-area-inset-bottom, 0px); }
+}
