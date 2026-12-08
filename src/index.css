@@ -5782,7 +5782,9 @@ button[aria-label^="Back"], button[aria-label^="Go back"], button[aria-label^="C
 
 /* ---------- Simple view (bigger words and buttons, fewer choices) ---------- */
 html.simple { font-size: 118%; --tab-height: 76px; }
-html.simple .header-nav { justify-content: flex-end; gap: 0.75rem; }
+/* Dec 8 (Jade's phone): Simple view's two top buttons share the whole bar, no empty gap on the left. */
+html.simple .header-nav { justify-content: stretch; gap: 0.75rem; }
+html.simple .header-nav .header-btn { max-width: none; }
 html.simple .btn { min-height: 56px; }
 html.simple .tab-label { font-size: 0.85rem; font-weight: 700; }
 html.simple .tab-icon-pic, html.simple .tab-icon-pic .vwb-icon { width: 32px; height: 32px; }
@@ -6467,6 +6469,8 @@ html.text-largest { font-size: 165%; --tab-height: 92px; }
 .corner-item-text small { color: var(--text-secondary); font-size: 0.9rem; }
 .corner-settings { margin: 0 0 1rem; min-height: 64px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); font-weight: 700; font-size: 1.1rem; }
 .corner-settings .corner-arrow { margin-left: auto; }
+/* Dec 8: the description under Settings is regular weight, like every other row. */
+.corner-settings small { font-weight: 400; }
 .sh-settings { margin-top: 0; }
 .sh-done { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; border: 2px solid var(--accent); border-radius: 16px; background: var(--green-light); color: var(--text-strong); font-size: 1.05rem; line-height: 1.4; }
 .sh-done > span { flex: 1; min-width: 0; }
@@ -6861,6 +6865,8 @@ html.calm-motion .nr-card:active { transform: none; }
 /* Read this to me (Nov 3, barriers review). Sits to the right of Back in Simple view. */
 .app-back-row:has(.read-aloud) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .read-aloud-row { justify-content: flex-end; }
+/* Dec 8: room between Read this to me and the page's ? button under it. */
+.app-main > .read-aloud-row { margin-bottom: 0.75rem; }
 /* Nov 13: on a page with no Back (Simple home), line it up with the ? on the title line below. */
 .app-main > .read-aloud-row { padding-left: 0; padding-right: 0; }
 .read-aloud { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px;
@@ -8626,3 +8632,16 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
 .chat-locked .chat-body { font-style: italic; opacity: 0.9; }
 .chat-locked-ask { margin-top: 0.5rem; min-height: 44px; }
 .chat-locked-note { margin: 0.5rem 0 0; font-size: 0.9375rem; }
+
+/* Dec 8: Brave/Edge can only make shortcuts; offer Chrome */
+.install-open-chrome { margin: 0.5rem 0 0.75rem; min-height: 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Dec 8: "You're new here" opens for the details */
+.new-here-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
+
+/* Dec 8 (Jade's phone): at the two biggest text sizes the tour card grew taller than the
+   room left beside the ringed spot, so it covered it. The card's words stay big but stop
+   growing past the "larger" size, and the step title stays on fewer lines. */
+html.text-largest .tour-title { font-size: 24px; }
+html.text-largest .tour-body { font-size: 20px; line-height: 1.45; }
+html.text-largest .tour-hint { font-size: 17px; }

@@ -9,7 +9,7 @@ import { markFirstInstallSeen } from '../utils/firstInstall'
 // your home screen" step while setting up, instead of having to find it later
 // on My Corner. Shown once per device, only in a new account's first 14 days,
 // and never when VWB is already opened from the home screen. "Maybe later"
-// skips it; the menu and My Corner still have "Put the app on my home screen."
+// skips it; My Corner still has "Put the app on my home screen."
 
 export default function FirstInstall({ onDone }) {
   const t = useT()
@@ -48,7 +48,7 @@ export default function FirstInstall({ onDone }) {
             <button type="button" className="btn btn-primary btn-full fv1-gap" onClick={finish}>{t('I added it')}</button>
           )}
           <button type="button" className="btn btn-outline btn-full fv1-gap" onClick={finish}>{t('Maybe later')}</button>
-          <p className="fv1-note">{t('You can always find this again in the Menu: "Put the app on my home screen."')}</p>
+          <p className="fv1-note">{t('You can always find this again on My Corner: "Put the app on my home screen."')}</p>
         </div>
       </div>
     </div>

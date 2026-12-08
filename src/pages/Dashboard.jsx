@@ -94,8 +94,13 @@ export default function Dashboard({ embedded = false, extra = null }) {
       {established === false && (
         <section className="new-here" aria-labelledby="new-here-h">
           <h2 id="new-here-h"><Icon name="sprout" /> {t("You're new here")}</h2>
-          <p>{t('Right now you can ask for help, offer to help on requests, join your village, and reply to anyone who messages you.')}</p>
-          <p>{t('Once a neighbor vouches for you, or you finish a task with someone, you can also message people first, post offers, and start chats and emergency crews. It keeps VWB safe from fake accounts.')}</p>
+          {/* Dec 8 (Jade's phone): one line up front, so the page's buttons aren't pushed off the screen. */}
+          <p>{t('You can ask for help, offer help, and join your village right now.')}</p>
+          <details className="new-here-more">
+            <summary>{t('What opens up later?')}</summary>
+            <p>{t('Right now you can ask for help, offer to help on requests, join your village, and reply to anyone who messages you.')}</p>
+            <p>{t('Once a neighbor vouches for you, or you finish a task with someone, you can also message people first, post offers, and start chats and emergency crews. It keeps VWB safe from fake accounts.')}</p>
+          </details>
         </section>
       )}
 
