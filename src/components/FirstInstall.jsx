@@ -42,13 +42,12 @@ export default function FirstInstall({ onDone }) {
           )}
           {note && <p className="form-success" role="status">{t(note)}</p>}
           {canInstall && <p className="fv1-note install-or">{t('Or do it yourself:')}</p>}
-          <InstallSteps isIOS={isIOS} />
-          <button type="button" className={'btn btn-full fv1-gap ' + (canInstall ? 'btn-outline' : 'btn-primary')} onClick={finish}>
-            {t(canInstall ? 'Maybe later' : 'Done')}
-          </button>
+          <InstallSteps isIOS={isIOS} firstRun />
+          {/* Dec 8: two choices that say different things (Done and Maybe later used to do the same). */}
           {!canInstall && (
-            <button type="button" className="link-button fv1-link fv1-gap" style={{ display: 'block', margin: '0.625rem auto 0' }} onClick={finish}>{t('Maybe later')}</button>
+            <button type="button" className="btn btn-primary btn-full fv1-gap" onClick={finish}>{t('I added it')}</button>
           )}
+          <button type="button" className="btn btn-outline btn-full fv1-gap" onClick={finish}>{t('Maybe later')}</button>
           <p className="fv1-note">{t('You can always find this again in the Menu: "Put the app on my home screen."')}</p>
         </div>
       </div>
