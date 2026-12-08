@@ -14,7 +14,7 @@ import { createNotification } from '../utils/notificationHelpers'
 import { useUnreadCount } from '../context/UnreadCountContext'
 import AvatarDisplay, { UserName } from '../components/AvatarDisplay'
 import { submitUserReport } from '../utils/submitUserReport'
-import { sendPrivateMessage, flushOutbox, getQueuedMessages, cancelQueuedMessage, decryptFromSender, getDeviceId, editPrivateMessage, fetchEditHistory } from '../lib/e2ee'
+import { sendPrivateMessage, flushOutbox, getQueuedMessages, cancelQueuedMessage, decryptFromSender, getDeviceId, editPrivateMessage, fetchEditHistory, catchUpNewDevices } from '../lib/e2ee'
 import { useGoBack } from '../components/BackLink'
 import { askConfirm, tell } from '../components/AdminDialog'
 import { cottagesICanVisit } from '../utils/cottageVisits'
@@ -80,6 +80,10 @@ export default function Conversation({ convoId, pane = false, openReport = false
     const pollRef = useRef(null)
     const lastMarkedRef = useRef(0)
     const convoRef = useRef(null)
+    // Dec 8: once per chat opening, lock copies of my recent messages for any
+    // device the other person (or I) started using after I sent them.
+    const caughtUpRef = useRef(false)
+    const [askedFix, setAskedFix] = useState(false)
   const [selectedMessage, setSelectedMessage] = useState(null)
   // Nov 1 (Jade): Visit their cottage in chat settings, when they let you.
   const [canVisit, setCanVisit] = useState(false)
@@ -231,9 +235,12 @@ export default function Conversation({ convoId, pane = false, openReport = false
     const withPlaintext = await Promise.all(data.map(async (msg) => {
       if (msg.body) return { ...msg, displayBody: msg.body }
       const copy = copiesByMessage[msg.id]
-      if (!copy) return { ...msg, displayBody: t('[Unable to decrypt this message]') }
+      // Dec 8: say why, instead of "[Unable to decrypt this message]".
+      // No copy = sent before this device was set up (new phone, other
+      // browser, iPhone home-screen app, or cleared data).
+      if (!copy) return { ...msg, displayBody: null, locked: 'new-device' }
       const plaintext = await decryptFromSender(copy.ciphertext, copy.nonce, msg.sender_id)
-      return { ...msg, displayBody: plaintext ?? t('[Unable to decrypt this message]') }
+      return plaintext == null ? { ...msg, displayBody: null, locked: 'cant-open' } : { ...msg, displayBody: plaintext }
     }))
     const queued = (await getQueuedMessages(user.id, id)).map(q => ({
       id: 'queued-' + q.id,
@@ -244,6 +251,13 @@ export default function Conversation({ convoId, pane = false, openReport = false
       displayBody: q.text,
     }))
     setMessages([...withPlaintext, ...queued])
+
+    const open1 = convoRef.current
+    if (!caughtUpRef.current && open1) {
+      caughtUpRef.current = true
+      const otherId = open1.helper_id === user.id ? open1.requester_id : open1.helper_id
+      catchUpNewDevices({ senderId: user.id, recipientId: otherId, messages: data })
+    }
 
     // While this chat is open and in view, keep "read" current so the other
     // person sees it right away instead of only when you leave.
@@ -257,6 +271,19 @@ export default function Conversation({ convoId, pane = false, openReport = false
         else refreshUnread()
       })
     }
+  }
+
+  // Dec 8: tell the sender. When they open the chat, their app locks recent
+  // messages (last 14 days) for this device by itself; older ones need resending.
+  function askToFix() {
+    if (!otherUserId) return
+    setAskedFix(true)
+    createNotification({
+      userId: otherUserId, type: 'message',
+      title: 'A neighbor can\'t open some of your messages',
+      body: 'They started using VWB on a new device. Open your chat with them and recent messages will fix themselves. Send older ones again.',
+      link: '/conversation/' + id,
+    })
   }
 
   async function cancelWaiting(msg) {
@@ -282,6 +309,7 @@ export default function Conversation({ convoId, pane = false, openReport = false
     return !!msg && msg.id === lastMineId && !msg.body && Date.now() - new Date(msg.created_at).getTime() < 15 * 60 * 1000
   }
   function startEdit(msg) {
+    if (msg.locked) return
     setSelectedMessage(null)
     setEditing(msg)
     setNewMsg(msg.displayBody ?? '')
@@ -454,7 +482,18 @@ export default function Conversation({ convoId, pane = false, openReport = false
         ? <AvatarDisplay url={otherAvatar} userId={otherUserId} size={24} />
         : <div style={{ width: '24px', flexShrink: 0 }} />)}
       <div className={'chat-bubble ' + (isMe ? 'mine' : 'theirs') + (msg.queued ? ' queued' : '')} onClick={() => msg.queued ? cancelWaiting(msg) : setSelectedMessage(msg)} role="button" tabIndex={0} aria-label={msg.queued ? t('Waiting to send. Tap to take it back.') : t('Message actions')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (msg.queued) cancelWaiting(msg); else setSelectedMessage(msg) } }}>
-        <p className="chat-body">{msg.displayBody ?? msg.body}</p>
+        {msg.locked ? (
+          <div className="chat-locked">
+            <p className="chat-body">{isMe
+              ? t('You sent this before you used VWB on this device. Open this chat on the phone or computer you sent it from, and it will show up here too.')
+              : msg.locked === 'new-device'
+                ? t('{name} sent this before you used VWB on this device, so it can\'t be opened here.', { name: otherName })
+                : t('This message can\'t be opened on this device.')}</p>
+            {!isMe && (askedFix
+              ? <p className="chat-locked-note" role="status">{t('We let {name} know.', { name: otherName })}</p>
+              : <button type="button" className="btn btn-outline btn-sm chat-locked-ask" onClick={(ev) => { ev.stopPropagation(); askToFix() }}>{t('Ask {name} to fix it', { name: otherName })}</button>)}
+          </div>
+        ) : <p className="chat-body">{msg.displayBody ?? msg.body}</p>}
         <span className="chat-time">{msg.queued ? t('Waiting to send') : formatTime(msg.created_at)}{msg.edit_count > 0 ? <> {'\u00b7'} <button type="button" className="chat-edited" onClick={(ev) => { ev.stopPropagation(); showHistory(msg) }}>{t('Edited')}</button></> : null}{msg.id === readMessageId ? ' \u00b7 ' + t('Read {time}', { time: formatTime(otherReceipt) }) : ''}</span>
         {!msg.queued && msg.id && <SparkButton count={sparks[String(msg.id)]?.n || 0} mine={!!sparks[String(msg.id)]?.mine} onToggle={() => toggleSpark(msg.id)} />}
       </div>

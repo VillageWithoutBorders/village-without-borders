@@ -8605,3 +8605,8 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
 .amb-apply-choice:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .amb-apply-nav { margin-top: 1rem; }
 .amb-apply-nav .btn { min-height: 48px; }
+
+/* Dec 8: a message this device can't open (sent before the device was set up) */
+.chat-locked .chat-body { font-style: italic; opacity: 0.9; }
+.chat-locked-ask { margin-top: 0.5rem; min-height: 44px; }
+.chat-locked-note { margin: 0.5rem 0 0; font-size: 0.9375rem; }

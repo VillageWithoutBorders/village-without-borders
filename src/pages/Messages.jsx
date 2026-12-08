@@ -508,7 +508,7 @@ export default function Messages({ embedded = false, onOpen, selectedId }) {
             if (copyErr) console.error('Failed to load encrypted preview:', copyErr)
             if (copy) lastMessageText = await decryptFromSender(copy.ciphertext, copy.nonce, lastMsg.sender_id)
           }
-          if (!lastMessageText) lastMessageText = t('[Encrypted message]')
+          if (!lastMessageText) lastMessageText = t("Can't be opened on this device")
         }
         const lastRead = c.helper_id === user.id ? c.last_read_helper : c.last_read_requester
         // Nov 14 (Jade): your own last message never makes a chat unread for you.
