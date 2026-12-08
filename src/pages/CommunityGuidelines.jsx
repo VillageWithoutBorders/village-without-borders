@@ -54,13 +54,12 @@ const CARDS = [
   {
     icon: '🔒',
     title: 'What stays private',
-    body: "Your exact address is never shown to anyone. You choose what shows up on your public profile.",
+    body: "VWB never asks for your home address. You choose what shows up on your public profile.",
     points: [
-      'Direct messages are end-to-end encrypted. Only you and the person you\'re messaging can read them, not even us',
-      'If someone files a report, they attach their own copy of the messages being reported. We can\'t pull up a conversation ourselves',
-      "Cottage Chats and group chats are end-to-end encrypted too. Only the members can read them",
-      "Announcements and village chats are not encrypted the same way. Village chats can be opened only by neighbors who joined, but the words are stored as readable text. Keep sensitive details out of both",
-      "We don't keep a separate archive of messages. Announcements and village chat posts are deleted automatically after 30 days. When a message or post is deleted for everyone, its text is erased from our servers",
+      "Private messages, Cottage Chats and group chats are end-to-end encrypted. Only the people in them can read them, not even us",
+      "If you report something, you attach your own copy of the messages. We can't pull up a private chat ourselves",
+      "Announcements and most village chats, including Sister Campfires, are not end-to-end encrypted. Only neighbors who joined can open a village chat in the app, but the words are stored as readable text, and VWB's key holders could see them in the database. A few village chats are scrambled, and they say so. Keep sensitive details out",
+      "Announcements and village chat posts delete themselves after 30 days. When a message is deleted for everyone, its text is erased from our servers",
       "Please don't share someone else's personal information without asking them first",
     ],
     footer: null,
@@ -85,7 +84,7 @@ const CARDS = [
     body: 'These are always in your hands, not just an admin\'s:',
     points: [
       'Block anyone, any time, no explanation needed',
-      'Report anything that feels wrong straight to a local admin',
+      'Report anything that feels wrong. Local leaders or VWB admins look into it',
       'Vouch for people you have actually helped or been helped by',
     ],
     footer: "Nobody gets matched with you unless you say yes first.",
@@ -97,7 +96,7 @@ const CARDS = [
     points: [
       'Village Without Borders connects you with neighbors',
       "We can't guarantee how any interaction goes",
-      'We verify email addresses and display names, not government ID',
+      'We confirm email addresses. We never ask for or check ID',
     ],
     footer: 'Use good judgment when you meet someone new.',
   },
@@ -139,7 +138,7 @@ export default function CommunityGuidelines({ onAgree }) {
   }
 
   return (
-    <div className="guide-shell" style={{ background: COLORS.bg, color: COLORS.text, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="guide-shell" style={{ background: COLORS.bg, color: COLORS.text, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <div className="guide-column">
 
         {/* Progress dots */}
@@ -149,7 +148,7 @@ export default function CommunityGuidelines({ onAgree }) {
           aria-valuemin={1}
           aria-valuemax={CARDS.length}
           aria-label={t('Step {n} of {total}', { n: index + 1, total: CARDS.length })}
-          style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginBottom: '2rem', marginTop: '0.5rem' }}
+          style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginBottom: '1.25rem', marginTop: '0.25rem' }}
         >
           {CARDS.map((c, i) => (
             <span
@@ -173,7 +172,7 @@ export default function CommunityGuidelines({ onAgree }) {
           aria-label={t('{n} of {total}', { n: index + 1, total: CARDS.length }) + ': ' + t(card.title)}
           className="guide-card"
         >
-          <div style={{ fontSize: '2.5rem', textAlign: 'center', marginBottom: '1rem' }} aria-hidden="true"><Icon name={card.icon} /></div>
+          <div style={{ fontSize: '2.25rem', textAlign: 'center', marginBottom: '0.5rem' }} aria-hidden="true"><Icon name={card.icon} /></div>
           <h1 style={{ fontSize: '1.4rem', textAlign: 'center', margin: '0 0 1rem', color: COLORS.text }}>{t(card.title)}</h1>
           <p style={{ fontSize: '1rem', lineHeight: 1.6, color: COLORS.textDim, margin: '0 0 1rem' }}>{t(card.body)}</p>
 
@@ -195,15 +194,15 @@ export default function CommunityGuidelines({ onAgree }) {
 
         {/* Full terms link, shown on the last card only */}
         {isLast && (
-          <p style={{ textAlign: 'center', margin: '1rem 0 0' }}>
-            <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: COLORS.green, fontSize: '0.85rem', textDecoration: 'underline' }}>
+          <p style={{ textAlign: 'center', margin: '0.5rem 0 0' }}>
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="guide-terms-link" style={{ color: COLORS.green, fontSize: '0.85rem', textDecoration: 'underline' }}>
               {t('Read the full Terms of Use')}
             </a>
           </p>
         )}
 
-        {/* Nav buttons */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1rem' }}>
+        {/* Nav buttons: right under the words, and they stay in view when a card is long (Dec 8). */}
+        <div className="guide-nav" style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
           {index > 0 && (
             <button
               onClick={goBack}

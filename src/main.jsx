@@ -1,5 +1,7 @@
 // First, before Supabase reads the address: an expired or used email link (see linkTrouble.js).
 import './utils/linkTrouble'
+// Catch the browser's one-time install offer early (see useInstallPrompt.js).
+import './hooks/useInstallPrompt'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
