@@ -13,6 +13,7 @@ function deviceKind(isIOS) {
 // Brave and Samsung Internet put it at the bottom of the screen.
 function androidBrowser() {
   if (typeof navigator !== 'undefined' && navigator.brave) return 'brave'
+  if (/EdgA\//i.test(navigator.userAgent)) return 'edge'
   if (/SamsungBrowser/i.test(navigator.userAgent)) return 'samsung'
   if (/Firefox/i.test(navigator.userAgent)) return 'firefox'
   return 'chrome'
@@ -39,12 +40,12 @@ export default function InstallSteps({ isIOS, firstRun = false }) {
           <li>{t('Tap the menu. It is the three lines at the bottom right.')}</li>
           <li>{t('Tap "Add page to," then "Home screen."')}</li>
           <li>{t('Tap "Add."')}</li>
-        </> : browser === 'brave' ? <>
-          {/* Dec 8: Brave's own words, from Jade's screenshots. */}
-          <li>{t('Tap the menu. It is the three dots at the bottom right, or at the top right on some phones.')}</li>
-          <li>{t('Scroll down and tap "Install and create shortcut."')}</li>
-          <li>{t('Tap "Install," not "Create shortcut." A shortcut has a Brave logo on it and opens in Brave.')}</li>
-          <li>{t('Tap "Add" or "Install" one more time.')}</li>
+        </> : (browser === 'brave' || browser === 'edge') ? <>
+          {/* Dec 8 (Jade tested): Brave and Edge on Android can't really install web
+              apps. Even "Install" only makes a shortcut with the browser's logo on it.
+              Chrome and Samsung Internet make a real app. */}
+          <li>{t('For the full app, open app.villagewithoutborders.org in Chrome or Samsung Internet and add it from there. This browser can only make a shortcut.')}</li>
+          <li>{t('Or keep using a shortcut: open the menu (three dots), tap "Install and create shortcut" or "Add to phone," then "Add." It has the browser logo on it and opens in this browser.')}</li>
         </> : <>
           <li>{t('Tap the menu. It is the three dots at the top right.')}</li>
           <li>{t('Tap "Install app" or "Add to Home screen."')}</li>
@@ -60,6 +61,14 @@ export default function InstallSteps({ isIOS, firstRun = false }) {
       <p className="install-tip">{kind === 'computer'
         ? t('Once it is installed, right-click the VWB icon for quick choices: Find help, Ask for help, QR code, and My village.')
         : t('Once it is installed, press and hold the VWB icon for quick choices: Find help, Ask for help, QR code, and My village.')}</p>
+    )}
+    {(browser === 'brave' || browser === 'edge') && (
+      // Android opens this link straight in Chrome. If Chrome isn't on the phone,
+      // the fallback reloads VWB here, so nothing breaks.
+      <a className="btn btn-outline btn-full install-open-chrome"
+        href={'intent://' + window.location.host + '/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(window.location.origin) + ';end'}>
+        {t('Open VWB in Chrome')}
+      </a>
     )}
   </>
 }

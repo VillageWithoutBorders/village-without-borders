@@ -135,6 +135,15 @@ export default function YourCorner() {
             <span className="corner-arrow" aria-hidden="true">›</span>
           </Link>
         )}
+        {/* Dec 8 (Jade): an easy way in to the Hope Ambassador application. It used to
+            live only inside My profile, so most people never found it. */}
+        {!profile?.is_hope_ambassador && !isAdmin && (
+          <Link to="/profile?apply=1" className="corner-item">
+            <span aria-hidden="true"><Icon name="star" /></span>
+            <span className="corner-item-text">{t('Become a Hope Ambassador')}<small>{t('Help neighbors in your area. 3 short steps.')}</small></span>
+            <span className="corner-arrow" aria-hidden="true">›</span>
+          </Link>
+        )}
         <Link to="/trail" className="corner-item">
           <span aria-hidden="true"><Icon name="scroll" /></span>
           <span className="corner-item-text">{t('My story')}<small>{t('The path you have walked so far')}</small></span>
