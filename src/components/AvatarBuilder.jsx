@@ -258,10 +258,15 @@ export default function AvatarBuilder({ onSave, onCancel, initialConfig, hideTit
           </div>
 
           <div className="ab-choices">
+            {/* Dec 8 (Jade's phone): the picture and the part buttons stay pinned at the top
+                while you scroll a long list (like hair), so you see each change as you tap. */}
+            <div className="ab-pin">
+            {previewUrl && <img className="ab-pin-pic" src={avatarSrc(previewUrl)} alt="" width="56" height="56" aria-hidden="true" />}
             <div className="ab-parts" role="group" aria-label={t('Part to change')}>
               {sectionKeys.map((key) => (
                 <button key={key} type="button" className={'ab-part' + (activeSection === key ? ' on' : '')} aria-pressed={activeSection === key} onClick={() => setActiveSection(key)}>{t(PART_NAMES[key])}</button>
               ))}
+            </div>
             </div>
 
             <div className="ab-options" role="group" aria-label={t(PART_NAMES[activeSection])}>
@@ -309,7 +314,8 @@ export default function AvatarBuilder({ onSave, onCancel, initialConfig, hideTit
         </div>
       )}
 
-      <div className="ab-actions">
+      {/* Dec 8: Cancel and Save stay in view at the bottom, above the tab bar. */}
+      <div className={'ab-actions' + (mode === 'customize' ? ' ab-actions-pin' : '')}>
         {onCancel && <button type="button" className="btn btn-outline ab-cancel" onClick={onCancel}>{t('Cancel')}</button>}
         <button type="button" className="btn btn-primary ab-save" onClick={handleSave} disabled={saving || !canSave}>
           {t(saving ? 'Saving...' : 'Save my avatar')}
