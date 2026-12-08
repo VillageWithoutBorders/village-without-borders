@@ -43,8 +43,9 @@ export default function InstallSteps({ isIOS, firstRun = false }) {
           <li>{t(browser === 'brave'
             ? 'Tap the menu. It is the three dots at the bottom right, or at the top right on some phones.'
             : 'Tap the menu. It is the three dots at the top right.')}</li>
-          <li>{t('Tap "Install app." If you only see "Add to Home screen," tap that and pick "Install."')}</li>
-          <li>{t('Tap "Install" one more time.')}</li>
+          <li>{t('Tap "Install app" or "Add to Home screen."')}</li>
+          <li>{t('If it asks, pick "Install," not "Create shortcut." A shortcut has a little browser logo on it and opens in the browser.')}</li>
+          <li>{t('Tap "Install" or "Add" one more time.')}</li>
         </>}
       </>}
     </ol>
