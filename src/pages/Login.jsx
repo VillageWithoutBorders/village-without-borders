@@ -206,7 +206,7 @@ export default function Login() {
   if (sentTo) {
     const fromSignin = sentFrom !== 'signup'
     return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <h1>{t('Check your email')}</h1>
@@ -230,14 +230,14 @@ export default function Login() {
             </button>
           </div>
         </div>
-      </div>
+      </main>
     )
   }
 
   // ---- Sign In ----
   if (mode === 'signin') {
     return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <div className="login-lang"><LangSwitch /></div>
@@ -302,13 +302,13 @@ export default function Login() {
             </p>
           </form>
         </div>
-      </div>
+      </main>
     )
   }
 
   // ---- Sign Up ----
   return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <div className="login-lang"><LangSwitch /></div>
@@ -386,6 +386,6 @@ export default function Login() {
             </p>
           </form>
         </div>
-      </div>
+      </main>
     )
 }

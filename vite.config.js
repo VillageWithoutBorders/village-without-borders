@@ -21,6 +21,15 @@ function skinArtFiles() {
   } catch { return [] }
 }
 export default defineConfig({
+  build: {
+    // Dec 9 (Lighthouse): a list of which file needs which, read by firstScreenOnly
+    // below so the service worker can save the signed-in screens ahead of time.
+    manifest: true,
+    // Dec 9: maps from the built files back to the real source, so errors and
+    // Lighthouse point at readable code. The code is open source, so nothing is hidden by
+    // leaving them out. The browser only downloads a map when developer tools are open.
+    sourcemap: true,
+  },
   define: { __PAINTED_ICONS__: JSON.stringify(paintedIcons()), __SKIN_ART__: JSON.stringify(skinArtFiles()) },
   resolve: {
     alias: {
@@ -51,6 +60,9 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
+      // Dec 9 (Lighthouse): registerSW.js no longer holds up the first paint. It
+      // already waits for the page to finish loading before it starts the service worker.
+      injectRegister: 'script-defer',
       manifest: {
         name: 'Village Without Borders',
         short_name: 'VWB',
@@ -119,13 +131,40 @@ export default defineConfig({
 })
 
 // Keeps the lighter first visit (Nov 3): of all the app files, save up front only
-// the ones the first page loads (named in the built index.html) and the short list
-// above. Without the first page's own files, the app could not open with no signal.
+// the ones the first page loads (named in the built index.html), the short list
+// above, and (Dec 9) the signed-in screens in FIRST_SCREENS with every file they
+// need. Those screens left the first file so the sign-in page loads faster, but a
+// signed-in neighbor with no signal still needs them, so the service worker saves
+// them in the background after the page has loaded.
 const FIRST_SCREEN = /^assets\/(index|rolldown-runtime|jsx-runtime|chunk|AuthContext|simpleView)-/
+const FIRST_SCREENS = [
+  'src/pages/Layout.jsx',
+  'src/pages/World.jsx',
+  'src/pages/SimpleHome.jsx',
+  'src/pages/Feed.jsx',
+  'src/pages/Conversation.jsx',
+  'src/pages/CommunityGuidelines.jsx',
+  'src/components/FirstVillage.jsx',
+  'src/components/FirstInstall.jsx',
+]
 function firstScreenOnly(entries) {
+  const warnings = []
   let html = ''
-  try { html = readFileSync(fileURLToPath(new URL('./dist/index.html', import.meta.url)), 'utf8') } catch { /* no built page yet */ }
+  try { html = readFileSync(fileURLToPath(new URL('./dist/index.html', import.meta.url)), 'utf8') } catch { warnings.push('index.html not found; only the short list is saved up front') }
   const used = new Set([...html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)].map((m) => m[1]))
+  let files = {}
+  try { files = JSON.parse(readFileSync(fileURLToPath(new URL('./dist/.vite/manifest.json', import.meta.url)), 'utf8')) } catch { warnings.push('.vite/manifest.json not found; signed-in screens are not saved up front') }
+  const add = (key) => {
+    const f = files[key]
+    if (!f || used.has(f.file)) return
+    used.add(f.file)
+    for (const css of f.css || []) used.add(css)
+    for (const dep of f.imports || []) add(dep)
+  }
+  for (const key of FIRST_SCREENS) {
+    if (files[key]) add(key)
+    else if (Object.keys(files).length) warnings.push(key + ' is not its own file any more; check FIRST_SCREENS')
+  }
   const manifest = entries.filter((e) => !e.url.startsWith('assets/') || used.has(e.url) || FIRST_SCREEN.test(e.url))
-  return { manifest, warnings: html ? [] : ['index.html not found; only the short list is saved up front'] }
+  return { manifest, warnings }
 }

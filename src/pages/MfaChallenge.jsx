@@ -52,7 +52,7 @@ export default function MfaChallenge() {
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card">
         <div className="login-header">
           <h1>Village Without Borders</h1>
@@ -73,6 +73,6 @@ export default function MfaChallenge() {
           <button type="button" className="link-button" onClick={signOut} style={{ fontSize: '0.875rem' }}>{t('Sign out')}</button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }
