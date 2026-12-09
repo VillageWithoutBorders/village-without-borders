@@ -50,7 +50,7 @@ export default function ResetPassword() {
 
   if (!ready) {
     return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <h1>Village Without Borders</h1>
@@ -65,12 +65,12 @@ export default function ResetPassword() {
             <p role="status" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem 1rem' }}>{t('Loading...')}</p>
           )}
         </div>
-      </div>
+      </main>
     )
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card">
         <div className="login-header">
           <h1>Village Without Borders</h1>
@@ -97,6 +97,6 @@ export default function ResetPassword() {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }

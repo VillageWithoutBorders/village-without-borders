@@ -8,20 +8,34 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { UnreadCountProvider } from './context/UnreadCountContext'
 import { NotificationsProvider } from './context/NotificationsContext'
 import AppIconBadge from './components/AppIconBadge'
-import Layout from './pages/Layout'
-import FirstVillage from './components/FirstVillage'
-import FirstInstall from './components/FirstInstall'
 import { needsFirstInstall } from './utils/firstInstall'
 import { needsFirstVillage, firstRunPaused } from './utils/firstVillage'
 import { AdminDialogHost } from './components/AdminDialog'
 import Welcome from './pages/Welcome'
 import Login from './pages/Login'
 import ResetPassword from './pages/ResetPassword'
-import World from './pages/World'
-import SimpleHome from './pages/SimpleHome'
-import { useSimpleView } from './utils/simpleView'
+import { useSimpleView, isSimpleView } from './utils/simpleView'
+import { savedSignIn } from './supabaseClient'
 import { useT } from './utils/lang'
-import Feed from './pages/Feed'
+// Dec 9 (Lighthouse): the signed-in screens load after sign-in, not on the sign-in
+// page. Welcome, Login and ResetPassword stay in the first file, since signed-out
+// people open those first. The service worker still saves these ahead for no-signal
+// use (FIRST_SCREENS in vite.config.js).
+const Layout = lazyPage(() => import('./pages/Layout'))
+const FirstVillage = lazyPage(() => import('./components/FirstVillage'))
+const FirstInstall = lazyPage(() => import('./components/FirstInstall'))
+const World = lazyPage(() => import('./pages/World'))
+const SimpleHome = lazyPage(() => import('./pages/SimpleHome'))
+const Feed = lazyPage(() => import('./pages/Feed'))
+const Conversation = lazyPage(() => import('./pages/Conversation'))
+const CommunityGuidelines = lazyPage(() => import('./pages/CommunityGuidelines'))
+// Dec 9: someone already signed in on this phone starts the app frame and their
+// home screen downloading right away, at the same time as everything else, instead
+// of one after the other. Signed-out people (the sign-in page) skip this.
+if (savedSignIn()) {
+  import('./pages/Layout').catch(() => {})
+  ;(isSimpleView() ? import('./pages/SimpleHome') : import('./pages/VillageScene')).catch(() => {})
+}
 const Profile = lazyPage(() => import('./pages/Profile'))
 const YourCorner = lazyPage(() => import('./pages/YourCorner'))
 const Settings = lazyPage(() => import('./pages/Settings'))
@@ -36,7 +50,6 @@ const OrgPage = lazyPage(() => import('./pages/OrgPage'))
 const OrgDashboard = lazyPage(() => import('./pages/OrgDashboard'))
 const StartGroup = lazyPage(() => import('./pages/StartGroup'))
 const MfaChallenge = lazyPage(() => import('./pages/MfaChallenge'))
-import Conversation from './pages/Conversation'
 const MessagesPage = lazyPage(() => import('./pages/ConnectHub'))
 const Connections = lazyPage(() => import('./pages/Connections'))
 const EmergencyEvents = lazyPage(() => import('./pages/EmergencyEvents'))
@@ -53,7 +66,6 @@ const FullSetup = lazyPage(() => import('./pages/FullSetup'))
 const CottageVisit = lazyPage(() => import('./pages/CottageVisit'))
 const GrantReport = lazyPage(() => import('./pages/GrantReport'))
 const ScrambleTest = lazyPage(() => import('./pages/ScrambleTest'))
-import CommunityGuidelines from './pages/CommunityGuidelines'
 const JoinOrg = lazyPage(() => import('./pages/JoinOrg'))
 const JoinOrgLink = lazyPage(() => import('./pages/JoinOrgLink'))
 const Terms = lazyPage(() => import('./pages/Terms'))
@@ -183,7 +195,7 @@ function ProfileWait() {
     return () => clearTimeout(t)
   }, [])
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card" role="status" aria-live="polite">
         <div className="login-header">
           <h1>Village Without Borders</h1>
@@ -197,7 +209,7 @@ function ProfileWait() {
           </>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 

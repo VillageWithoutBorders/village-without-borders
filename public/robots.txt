@@ -1,0 +1,19 @@
+# app.villagewithoutborders.org
+# Dec 9: search engines may list the front door pages anyone can open.
+# Everything else needs an account, so there is nothing for them to read.
+# This file is a polite request, not a lock. Private pages are protected by sign-in.
+
+User-agent: *
+Allow: /$
+Allow: /welcome
+Allow: /login
+Allow: /resources
+Allow: /terms
+# Files the public pages need to draw themselves.
+Allow: /assets/
+Allow: /fonts/
+Allow: /images/
+Allow: /icons/
+Allow: /art/
+Allow: /manifest.webmanifest
+Disallow: /

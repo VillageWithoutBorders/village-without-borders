@@ -30,7 +30,7 @@ export default function FirstInstall({ onDone }) {
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card fv1-card">
         <div className="login-form">
           <h1 className="fv1-h" tabIndex={-1} ref={headRef}>{t('Keep VWB one tap away')}</h1>
@@ -51,6 +51,6 @@ export default function FirstInstall({ onDone }) {
           <p className="fv1-note">{t('You can always find this again on My Corner: "Put the app on my home screen."')}</p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
