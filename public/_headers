@@ -17,9 +17,10 @@
 #   "preload" on Strict-Transport-Security is a label only. The browser's built-in
 #   list is joined from the main domain at hstspreload.org, and that is a separate,
 #   hard-to-undo choice for every villagewithoutborders.org address.
-#   The Report-Only line tries Trusted Types (protection against script slipped into
-#   the page) without blocking anything. It only reports, so we can see what would
-#   break before ever turning it on.
+#   Trusted Types (protection against script slipped into the page) was tried in
+#   report-only and taken back out the same day: the app and Turnstile add scripts
+#   on every page, so it only filled csp-report with noise. It needs a small policy
+#   in the app's code first. A later project.
 #
 # Who each outside address is for:
 #   jgabhhobqkuteuqtikpi.supabase.co   the VWB database, sign-in, live chat (wss), pictures, csp-report
@@ -30,7 +31,6 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-VB4dAXLaOF4zQWuEfq8SPPh9yiDyv/WUw30zhPlqDPw=' 'sha256-0FyYEviv/0EcVy9qwbQD6r3d9SVIUHrlTvs8Uq/N3Ig=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://jgabhhobqkuteuqtikpi.supabase.co https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' https://jgabhhobqkuteuqtikpi.supabase.co wss://jgabhhobqkuteuqtikpi.supabase.co; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://jgabhhobqkuteuqtikpi.supabase.co/functions/v1/csp-report; report-to csp
   Reporting-Endpoints: csp="https://jgabhhobqkuteuqtikpi.supabase.co/functions/v1/csp-report"
   Report-To: {"group":"csp","max_age":2592000,"endpoints":[{"url":"https://jgabhhobqkuteuqtikpi.supabase.co/functions/v1/csp-report"}]}
-  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; report-uri https://jgabhhobqkuteuqtikpi.supabase.co/functions/v1/csp-report; report-to csp
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin
   X-Content-Type-Options: nosniff
