@@ -317,29 +317,77 @@ export default function World() {
   // Nov 11 (Jade's phone at Largest): names on the globe never sit on top of each other
   // or under Announcements. Your own places keep their names first; a name that would
   // overlap is hidden on the globe (every name is still in the list below, and on the button).
+  // Dec 11: Announcements sits in the corner fully off the globe circle. A name that would
+  // overlap first tries a small step up or down, and is hidden only if neither fits.
+  // Fit runs again once the fonts load and whenever the text size changes.
   useLayoutEffect(() => {
     const root = globeRef.current
     if (!root) return
     const wrap = root.closest('.wd-globe-wrap')
+    function placeNews(news) {
+      news.style.right = ''; news.style.top = ''
+      wrap.style.marginTop = ''
+      const w = wrap.getBoundingClientRect()
+      const b = news.getBoundingClientRect()
+      const R = w.width / 2 + 3
+      if (!R || !b.width) return
+      // How far it may stick out to the right without leaving the page (a little on a computer).
+      const page = wrap.parentElement ? wrap.parentElement.getBoundingClientRect() : w
+      const roomX = window.innerWidth >= 1024 ? 16 : Math.max(0, Math.min(page.right, window.innerWidth) - w.right - 4)
+      // The box's inner corner, measured from the globe's top right corner, must be outside the circle.
+      const clear = (ox, oy) => {
+        const dx = b.width - ox, dy = b.height - oy
+        if (dx <= 0 || dy <= 0) return true
+        if (dx >= R || dy >= R) return false
+        return (R - dx) ** 2 + (R - dy) ** 2 >= R * R
+      }
+      for (let oy = 0; oy <= b.height; oy += 2) {
+        for (let ox = 0; ox <= roomX; ox += 2) {
+          if (clear(ox, oy)) {
+            news.style.right = -ox + 'px'
+            news.style.top = -oy + 'px'
+            // Room above the globe for the part that sticks out, so it never covers the tabs.
+            if (oy > 6) wrap.style.marginTop = (oy - 6) + 'px'
+            return
+          }
+        }
+      }
+    }
     function fit() {
       const tags = [...root.querySelectorAll('.wd-tag, .wd-org-tag')]
-      tags.forEach((el) => el.classList.remove('wd-tag-hide'))
+      tags.forEach((el) => { el.classList.remove('wd-tag-hide'); el.style.translate = '' })
       const news = wrap && wrap.querySelector('.wd-news')
+      if (news) placeNews(news)
+      const box = wrap ? wrap.getBoundingClientRect() : root.getBoundingClientRect()
       const kept = news ? [news.getBoundingClientRect()] : []
       const mine = (el) => (el.classList.contains('wd-tag-under') || !!el.closest('.wd-org.wd-in') ? 1 : 0)
       const hits = (a, b) => !(a.right - 2 <= b.left || b.right - 2 <= a.left || a.bottom - 2 <= b.top || b.bottom - 2 <= a.top)
+      const inside = (r) => r.top >= box.top && r.bottom <= box.bottom
+      const moved = (r, dy) => ({ left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy })
       tags.sort((a, b) => mine(b) - mine(a)).forEach((el) => {
         const r = el.getBoundingClientRect()
         if (r.width === 0) return
-        if (kept.some((k) => hits(k, r))) el.classList.add('wd-tag-hide')
-        else kept.push(r)
+        if (!kept.some((k) => hits(k, r))) { kept.push(r); return }
+        const step = r.height / 2 + 2
+        const tries = [-step, step, -2 * step, 2 * step]
+        const dy = tries.find((d) => { const m = moved(r, d); return inside(m) && !kept.some((k) => hits(k, m)) })
+        if (dy === undefined) { el.classList.add('wd-tag-hide'); return }
+        el.style.translate = '0 ' + dy + 'px'
+        kept.push(moved(r, dy))
       })
     }
     fit()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => fit()) : null
-    if (ro) ro.observe(root)
-    const tm = setTimeout(fit, 400)
-    return () => { if (ro) ro.disconnect(); clearTimeout(tm) }
+    let gone = false
+    const again = () => { if (!gone) fit() }
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(again) : null
+    if (ro) { ro.observe(root); if (wrap) ro.observe(wrap) }
+    // Text size and skin are classes on <html>; a change there means new label sizes.
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(again) : null
+    if (mo) mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'lang'] })
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again)
+    window.addEventListener('resize', again)
+    const tm = setTimeout(again, 400)
+    return () => { gone = true; if (ro) ro.disconnect(); if (mo) mo.disconnect(); window.removeEventListener('resize', again); clearTimeout(tm) }
   }, [net, villageMap, orgMap, announceBoard])
   const myGroups = myOrgs.filter((o) => o.kind === 'group')
   const myRealOrgs = myOrgs.filter((o) => o.kind !== 'group')

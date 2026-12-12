@@ -221,8 +221,9 @@
    fit the globe. Names that would overlap are hidden there (World.jsx) and stay in the list. */
 .wd-tag, .wd-org-tag { font-size: min(0.78rem, 14px) !important; }
 .wd-tag-hide { visibility: hidden !important; }
-:is(html.text-larger, html.text-largest) .wd-news { top: -3% !important; right: -3% !important; }
-:is(html.text-larger, html.text-largest) .wd-news-word { font-size: 12px; }
+/* Dec 11: where Announcements sits is worked out in World.jsx, so it is always fully off the
+   globe circle, at every text size. The word grows a little with the text, but stays small. */
+:is(html.text-larger, html.text-largest) .wd-news-word { font-size: min(0.6rem, 14px); }
 :is(html.text-larger, html.text-largest) .wd-news-pic { width: 26px; height: 26px; }
 :is(html.text-larger, html.text-largest) .wd-org .wd-em { width: 2.2rem; height: 2.2rem; }
 .wd-res-map .leaflet-control-attribution { font-size: 10px !important; line-height: 1.3; }
