@@ -7,6 +7,7 @@ import { askConfirm } from './AdminDialog'
 import RoleLog from './RoleLog'
 import { useT, getLang } from '../utils/lang'
 import { waitTime } from '../utils/removalWait'
+import { pronounVars } from '../utils/pronouns'
 
 // Must match the list inside request_village_member_removal (vwb-village-chats-v2.sql).
 const REMOVE_REASONS = [
@@ -131,15 +132,17 @@ export default function VillagePeople({ villageId, villageName, myId, isAdmin, r
     setBusy(true); setInviteNote('')
     const { data, error } = await supabase.rpc('invite_village_guest', { p_village: villageId, p_user: person.user_id })
     setBusy(false)
-    const name = person.display_name || t('They')
+    // Dec 11 (Jade): no name means "They are", not "They is". We don't know their pronouns, so they.
+    const name = (person.display_name || '').trim()
+    const say = (withName, withPronoun) => name ? t(withName, { name }) : t(withPronoun, pronounVars('they'))
     if (error) { console.error('Guest invite failed:', error); setInviteNote(error.message ? t(error.message) : t("We couldn't send that invite. Try again.")); return }
     const msg = {
-      invited: t('Invite sent. {name} will get a notice and can say yes or no.', { name }),
-      already: t('{name} is already in this village.', { name }),
-      removed: t('{name} was removed from this village before, so they cannot be invited.', { name }),
-      declined: t('{name} said no to an invite here recently. You can try again in a few weeks.', { name }),
+      invited: say('Invite sent. {name} will get a notice and can say yes or no.', 'Invite sent. {They} will get a notice and can say yes or no.'),
+      already: say('{name} is already in this village.', '{They} {are} already in this village.'),
+      removed: say('{name} was removed from this village before, so they cannot be invited.', '{They} {were} removed from this village before, so {they} cannot be invited.'),
+      declined: say('{name} said no to an invite here recently. You can try again in a few weeks.', '{They} said no to an invite here recently. You can try again in a few weeks.'),
       missing: t('We could not find that person.'),
-      canjoin: t('{name} lives in this village\u2019s area, so they can join on their own from Find a village.', { name }),
+      canjoin: say('{name} lives in this village\u2019s area, so they can join on their own from Find a village.', '{They} {live} in this village\u2019s area, so {they} can join on {their} own from Find a village.'),
       guest: t('Only full members can invite guests.'),
     }[data] || t('Done.')
     setInviteNote(msg)
@@ -177,7 +180,7 @@ export default function VillagePeople({ villageId, villageName, myId, isAdmin, r
     const { error } = await supabase.rpc('hand_off_village', { p_village: villageId, p_user: targetId })
     setBusy(false)
     if (error) { console.error('Hand off failed:', error); setNote(error.message ? t(error.message) : t('Could not do that. Try again.')); return }
-    setNote(t('Done. {name} now keeps this village.', { name: name || t('They') }))
+    setNote(name ? t('Done. {name} now keeps this village.', { name }) : t('Done. {They} now {keep} this village.', pronounVars('they')))
     loadKeepers(); onKeeperChange?.()
   }
 

@@ -84,16 +84,22 @@ html:is(.skin-space, .skin-mycelium, .skin-fairy) .app-main.app-main-world { bac
 /* ---------- Place names (Step 4) ----------
    Top bar tabs with a skin on: the skin's name, and the plain word on a small second
    line (TabName.jsx). Page titles get a small "(your cottage)" after them. */
-.header-name { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
-.header-plain { font-size: 0.6875rem; font-weight: 400; line-height: 1; color: #fff; white-space: nowrap; }
+.header-name { display: flex; flex-direction: column; align-items: center; gap: 0.15em; min-width: 0; max-width: 100%; }
+/* Dec 11 (Jade's phone at Largest): the skin's name is the main label ("My Bunk") and the
+   plain name is a small second line ("(My Corner)"). Both are sized from the label (em),
+   so the second line stays smaller at every text size. Before, the label was a fixed size
+   and the second line grew with the text, so it ended up bigger. */
+.header-name .header-skin { font-size: 1em; font-weight: inherit; line-height: 1.05; white-space: normal; text-align: center; overflow-wrap: break-word; }
+.header-name .header-plain { font-size: 0.8em; font-weight: 400; line-height: 1.05; color: #fff; white-space: normal; text-align: center; }
 .header-nav .header-btn.on .header-plain { color: var(--text-strong); }
-@media (max-width: 359px) { .header-plain { font-size: 0.625rem; } }
 .skin-plain { font-size: 0.55em; font-weight: 400; white-space: nowrap; }
-/* Longer skin names ("My Toadstool", "Mi Escondite") need the room, so the small "My "
-   drops off sooner than on Home Place, the same way Spanish does. The plain word under
-   it still says which place it is. Checked at 320 to 1440 wide, every text size. */
-@media (max-width: 479px) { html:is(.skin-space, .skin-mycelium, .skin-fairy) .header-nav .header-my { display: none; } }
-@media (max-width: 1023px) { html:is(.skin-space, .skin-mycelium, .skin-fairy):is(.text-larger, .text-largest) .header-nav .header-my { display: none; } }
+/* "My" always shows with a skin on ("My Bunk", not "Bunk"). A long name can go to two
+   lines inside the tab instead of losing a word. */
+.header-nav .header-name .header-my { display: inline !important; }
+.header-nav .header-btn-label.header-name { white-space: normal !important; }
+/* Very narrow (a small phone zoomed in): the tab only has room for the skin's name.
+   The tab's spoken label still says which place it is. */
+@media (max-width: 239px) { .header-nav .header-name .header-plain { display: none; } .header-nav .header-name { font-size: min(1em, 5.5vw); } }
 
 /* ---------- Choose your story (Step 6, StoryPicker.jsx) ----------
    Same look as the other Settings choices. Two across when there is room, one across
