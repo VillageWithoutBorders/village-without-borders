@@ -5950,7 +5950,13 @@ html.simple .tab-item.active::before { width: 44px; margin-left: -22px; height: 
 }
 /* Phone section buttons: whole words only, count as a corner badge. */
 .admin-chips .admin-nav-btn { position: relative; padding-right: 0.5rem; }
-.admin-chips .admin-nav-label { font-size: 0.9375rem; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.admin-chips .admin-nav-label { font-size: 0.9375rem; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+/* Dec 12 (Jade's phone at big text): "Approvals" and "Emergencies" were wider than half the
+   screen, so the tiles pushed the whole page past the edge (top bar and bottom bar cut off).
+   Each tile now has a smallest width in em, so it grows with the words. Two across when
+   they fit, one across when the text is big. A word only breaks if it can't fit a whole row. */
+.admin-chips { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); }
+.admin-chips > .admin-nav-btn { min-width: 0; }
 .admin-chips .admin-nav-count { position: absolute; top: -6px; right: -4px; min-width: 22px; padding: 1px 6px; font-size: 0.8125rem; border: 2px solid var(--bg, var(--surface)); }
 .admin-chips .admin-nav-count:not(.urgent) { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 359px) {
@@ -6522,6 +6528,12 @@ html.calm-motion *, html.calm-motion *::before, html.calm-motion *::after {
   .admin-stats { gap: 0.375rem !important; }
   .admin-stats .admin-stat-card, .admin-stats > div { padding: 0.5rem 0.25rem !important; }
   .admin-stats [style*="1.5rem"] { font-size: 1.25rem !important; }
+  /* Dec 12 (Jade's phone at big text): the number boxes broke words in half ("Ambassad / ors").
+     Each box now has a smallest width in em, so it grows with the words: three across at
+     normal text, two or one across at big text. Whole words; a word only breaks if it can't
+     fit a whole box. */
+  .admin-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr)) !important; }
+  .admin-stats > * { grid-column: auto !important; min-width: 0; overflow-wrap: break-word; }
   /* Rows of side-by-side buttons wrap onto a new line instead of squeezing. */
   .admin-main [style*="display: flex"] { flex-wrap: wrap; }
 }
@@ -7798,8 +7810,8 @@ html.simple .tab-icon-pic, html.simple .tab-icon-pic .vwb-icon { width: 2rem; he
 
 /* Any screen at big text (Nov 9 sweep): rows of choices wrap instead of overlapping. */
 :is(html.text-large, html.text-larger, html.text-largest) .msg-timer { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
-:is(html.text-large, html.text-larger, html.text-largest) .wd-switch { display: flex; flex-wrap: wrap; width: 100%; max-width: 520px; }
-:is(html.text-large, html.text-larger, html.text-largest) .wd-switch button { flex: 1 1 auto; font-size: 1rem; padding: 4px 10px; }
+:is(html.text-large, html.text-larger, html.text-largest) .wd-switch { width: 100%; max-width: 520px; }
+:is(html.text-large, html.text-larger, html.text-largest) .wd-switch button { font-size: 1rem; padding: 4px 6px; }
 :is(html.text-larger, html.text-largest) .help-switch-btn { white-space: normal !important; text-align: center; line-height: 1.15; }
 
 /* Touch targets (Nov 9 sweep): everything you tap is at least 44px. */
@@ -8563,7 +8575,8 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
   min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border-radius: 12px;
   background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 700; font-size: 1rem; text-decoration: none; min-width: 0;
 }
-.places-switch-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Dec 11 (Jade's phone at Largest): names are never cut to "G...". They wrap inside the button instead. */
+.places-switch-btn > span { min-width: 0; white-space: normal; text-align: center; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; }
 .places-switch-btn:hover { background: rgba(255, 255, 255, 0.18); }
 .places-switch-btn.on { background: var(--accent); color: var(--on-accent); }
 .places-switch-btn:active { transform: scale(0.97); }
@@ -8580,6 +8593,21 @@ html.places-on { --places-h: 50px; --header-height: calc(var(--header-base) + va
 .places-switch-btn:hover { background: var(--surface-2); color: var(--text); }
 .places-switch-btn.on { background: var(--accent); color: var(--on-accent); }
 @media (min-width: 1024px) { .places-switch { max-width: none; } }
+/* Dec 11 (Jade's phone at Largest): at big text and on very narrow screens (a phone zoomed in), each button
+   shows its picture with the full name under it, so "Galaxy", "Station" and "Cabin" fit
+   whole. The row gets taller to hold them (sized in rem, so it grows with the words). */
+:is(html.text-large, html.text-larger, html.text-largest) .places-switch-btn { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 0.75rem; }
+html.places-on:is(.text-large, .text-larger, .text-largest) { --places-h: calc(40px + 0.9rem); }
+/* Under 400 wide, "Toadstool" (the Fairy skin's longest name) split in two next to its
+   picture, so phones that narrow always get the picture over the name. */
+@media (max-width: 399px) {
+  .places-switch-btn { flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 0.75rem; }
+  html.places-on { --places-h: calc(40px + 0.9rem); }
+}
+@media (max-width: 239px) {
+  .places-switch-btn { font-size: min(0.75rem, 6.5vw); }
+  .places-switch-btn > span { overflow-wrap: normal; }
+}
 /* Computers: World, Village and Cottage are joined right in the top bar, where Places was.
    One soft block holds the three, so they read as one group; the open one looks like an open tab. */
 .places-inline { flex: 3 1 0; display: flex; gap: 0; min-width: 0; border-radius: 12px 12px 0 0; background: rgba(255, 255, 255, 0.07); }
