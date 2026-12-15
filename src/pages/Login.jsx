@@ -3,11 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase, keepSignedIn, setKeepSignedIn } from '../supabaseClient'
 import { peekReturnTo } from '../utils/returnTo'
-import GroupedSkillChips from '../components/GroupedSkillChips'
-import { loadSkillCategories } from '../utils/skillGroups'
-import AvailabilityPicker from '../components/AvailabilityPicker'
 import Turnstile, { TURNSTILE_SITE_KEY } from '../components/Turnstile'
-import Icon from '../components/Icon'
 import { useT } from '../utils/lang'
 import LangSwitch from '../components/LangSwitch'
 
@@ -29,50 +25,43 @@ export default function Login() {
   // /welcome links here with ?mode=signup so "Get Started" drops people
   // straight into account creation instead of the sign-in form.
   const [mode, setMode] = useState(searchParams.get('mode') === 'signup' ? 'signup' : 'signin')
-  const [step, setStep] = useState(1)
 
-  const [skillOptions, setSkillOptions] = useState([])
-
-  useEffect(() => {
-    async function loadSkills() {
-      setSkillOptions(await loadSkillCategories())
-    }
-    loadSkills()
-  }, [])
 
 
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  // Off by default (Oct 21): sign up stays one step. Neighbors can apply to be
-  // a Hope Ambassador later, inside the app (Profile > Become a Hope Ambassador).
-  const [wantAmbassador, setWantAmbassador] = useState(false)
+  // Dec 7 (Jade): one sign-up for everyone. No Quick start / Full setup choice and no
+  // Hope Ambassador step here: everyone gets the full app (Simple view is a yes/no
+  // question once inside), and applying to be an Ambassador happens in the app.
   // Accounts are for adults (see Terms). We ask for a confirmation, never a
   // birthdate, so nothing about age is stored.
   const [isAdult, setIsAdult] = useState(false)
-  // Two ways to start (Nov 1, Jade). Quick start: in fast, Simple view. Full setup:
-  // avatar, skills and your own cottage, in the full app. Saved with the account.
-  const [startWay, setStartWay] = useState('quick')
-
-  const [selectedSkills, setSelectedSkills] = useState([])
-  const [availability, setAvailability] = useState('')
-  const [interests, setInterests] = useState('')
-  const [howKnown, setHowKnown] = useState('')
-  const [radiusMiles, setRadiusMiles] = useState(25)
-  // Opt-in, off by default, mirrors the field on the in-app ambassador
-  // signup in Profile.jsx. See that file for the reasoning.
-  const [campfireNotify, setCampfireNotify] = useState(false)
 
   // Human check (Turnstile). A token works once, so bump captchaKey after
   // every try to get a fresh one.
   const [captcha, setCaptcha] = useState('')
+  // After sign up: a "Check your email" screen with Resend, instead of a line on the sign-in form.
+  // Dec 5: the same screen also opens from Sign in, when the email isn't confirmed
+  // yet or someone taps "Didn't get your email?", so a lost link is never a dead end.
+  const [sentTo, setSentTo] = useState('')
+  const [sentFrom, setSentFrom] = useState('signup') // 'signup' | 'signin' (not confirmed) | 'lost' (asked for a new link)
+  const [resendNote, setResendNote] = useState('')
+  const [resendWait, setResendWait] = useState(0)
   const [captchaKey, setCaptchaKey] = useState(0)
   const needCaptcha = !!TURNSTILE_SITE_KEY && !captcha
   // A token from another screen can be stale or used up. Start fresh
   // whenever the screen changes, so Safari gets a clean check.
-  useEffect(() => { setCaptcha(''); setCaptchaKey((k) => k + 1) }, [mode, step, wantAmbassador])
+  useEffect(() => { setCaptcha(''); setCaptchaKey((k) => k + 1) }, [mode, sentTo])
   // Say why the button is grey instead of leaving people stuck.
   const captchaHint = needCaptcha ? <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: '0 0 0.75rem' }}>{t('Finish the "are you a person?" check above. On iPhone it can take a few seconds or ask you to tap a box.')}</p> : null
+
+  // 60-second wait between resends, so nobody hits the email limit by tapping twice.
+  useEffect(() => {
+    if (resendWait <= 0) return
+    const id = setTimeout(() => setResendWait((w) => w - 1), 1000)
+    return () => clearTimeout(id)
+  }, [resendWait])
 
   // If the ban check just signed this account out, explain why once.
   const [error, setError] = useState(() => {
@@ -82,21 +71,18 @@ export default function Login() {
     return ''
   })
   const [message, setMessage] = useState('')
-  // After sign up: a "Check your email" screen with Resend, instead of a line on the sign-in form.
-  const [sentTo, setSentTo] = useState('')
-  const [resendNote, setResendNote] = useState('')
   const [resending, setResending] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [showForgot, setShowForgot] = useState(false)
+  // Dec 7: an expired or used email link lands here (see utils/linkTrouble.js).
+  const linkTrouble = searchParams.get('link')
+  const [showForgot, setShowForgot] = useState(linkTrouble === 'reset')
   const [resetSent, setResetSent] = useState(false)
 
   const { signIn, signUp } = useAuth()
   const [keepMe, setKeepMe] = useState(keepSignedIn)
   const [signupZipCode, setSignupZipCode] = useState('')
   const navigate = useNavigate()
-
-  const totalSteps = wantAmbassador ? 2 : 1
 
   function passwordStrength(pw) {
     if (!pw) return { label: '', cls: '' }
@@ -111,11 +97,6 @@ export default function Login() {
     return { label: t('Strong'), cls: 'strength-strong' }
   }
 
-  function toggleSkill(skill) {
-    setSelectedSkills((prev) =>
-      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
-    )
-  }
 
   async function handleSignIn(e) {
     e.preventDefault()
@@ -128,6 +109,11 @@ export default function Login() {
       if (isCaptchaError(error)) { setError(CAPTCHA_MESSAGE); setSubmitting(false); return }
       if (error.code === 'user_banned' || /banned/i.test(error.message || '')) {
         setError(BANNED_MESSAGE)
+        setSubmitting(false)
+        return
+      }
+      if (error.code === 'email_not_confirmed' || /not confirmed/i.test(error.message || '')) {
+        openCheckEmail(email.trim(), 'signin')
         setSubmitting(false)
         return
       }
@@ -160,18 +146,13 @@ export default function Login() {
     if (signupZipCode.replace(/[^0-9]/g, '').length !== 5) { setError('Please enter your 5-digit zip code. We use it to find your village.'); return }
     if (password.length < 6) { setError('Password must be at least 6 characters.'); return }
     if (!isAdult) { setError('Please confirm you are 18 or older to make an account.'); return }
-    if (wantAmbassador) { setStep(2) } else { handleSignUp() }
+    handleSignUp()
   }
 
   async function handleSignUp() {
     setError('')
     setSubmitting(true)
-    const ambassadorPending = wantAmbassador ? {
-      skills: selectedSkills, availability, interests, radius_miles: radiusMiles,
-      how_known: howKnown.trim(),
-      campfire_notifications_enabled: campfireNotify,
-    } : null
-    const { error } = await signUp(email, password, displayName.trim(), wantAmbassador, captcha, { zip_code: signupZipCode.replace(/[^0-9]/g, '').slice(0, 5), start_path: startWay, ...(ambassadorPending ? { ambassador_pending: ambassadorPending } : {}) })
+    const { error } = await signUp(email, password, displayName.trim(), false, captcha, { zip_code: signupZipCode.replace(/[^0-9]/g, '').slice(0, 5) })
     setCaptchaKey((k) => k + 1)
     if (error) {
       // A banned email or a throwaway email service is refused by the
@@ -182,57 +163,81 @@ export default function Login() {
       setSubmitting(false)
       return
     }
-    if (wantAmbassador) {
-      try { localStorage.setItem('vwb_ambassador_pending', JSON.stringify(ambassadorPending)) } catch { /* private mode: saved on the account too */ }
-    }
-    setSentTo(email.trim())
+    openCheckEmail(email.trim(), 'signup')
     setMode('signin')
-    setStep(1)
     setSubmitting(false)
   }
 
-  async function handleStep2Submit(e) {
-    e.preventDefault()
-    if (selectedSkills.length === 0) { setError('Please select at least one skill.'); return }
-    if (!howKnown.trim()) { setError('Please tell us how you know this community, or who can vouch for you.'); return }
-    handleSignUp()
-  }
 
   const strength = passwordStrength(password)
 
-  async function resendConfirm() {
-    setResending(true); setResendNote('')
-    const { error: rErr } = await supabase.auth.resend({ type: 'signup', email: sentTo })
-    setResending(false)
-    if (rErr) { console.error('Failed to resend confirmation email:', rErr); setResendNote("We couldn't send it again just now. Wait a minute and try again."); return }
-    setResendNote('Sent again. It can take a few minutes.')
+  function openCheckEmail(to, from) {
+    setSentTo(to); setSentFrom(from); setResendNote(''); setError('')
+    // Right after sign up the first email just went out, so wait a minute before resending.
+    setResendWait(from === 'signup' ? 60 : 0)
   }
 
-  // ---- Check your email (right after sign up) ----
+  function lostLink() {
+    if (!email.trim()) { setError('Type your email above first, then tap "Didn\'t get your email?"'); return }
+    openCheckEmail(email.trim(), 'lost')
+  }
+
+  // The answer never says whether an account exists, so this can't be used to
+  // check who is on VWB. The human check token is sent too: Supabase asks for it.
+  async function resendConfirm() {
+    if (resendWait > 0) return
+    if (needCaptcha) { setResendNote(''); setError(CAPTCHA_MESSAGE); return }
+    setResending(true); setResendNote(''); setError('')
+    const { error: rErr } = await supabase.auth.resend({ type: 'signup', email: sentTo, options: { captchaToken: captcha || undefined, emailRedirectTo: window.location.origin } })
+    setResending(false)
+    setCaptchaKey((k) => k + 1)
+    if (rErr) {
+      if (isCaptchaError(rErr)) { setError(CAPTCHA_MESSAGE); return }
+      if (rErr.status === 429 || /rate limit|too many|seconds/i.test(rErr.message || '')) { setError('Too many tries for now. Wait a few minutes, then try again.'); setResendWait(60); return }
+      console.error('Failed to resend confirmation email:', rErr)
+      setError("We couldn't send it just now. Wait a minute and try again. Still stuck? Email info@villagewithoutborders.org.")
+      return
+    }
+    setResendNote('If that email has an account waiting, we sent a new link. It can take a few minutes.')
+    setResendWait(60)
+  }
+
+  // ---- Check your email (after sign up, or a lost link from Sign in) ----
   if (sentTo) {
+    const fromSignin = sentFrom !== 'signup'
     return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <h1>{t('Check your email')}</h1>
-            <p className="login-subtitle">{t('One last step')}</p>
+            <p className="login-subtitle">{t(sentFrom === 'signin' ? 'Your email is not confirmed yet' : sentFrom === 'lost' ? 'Get a new link' : 'One last step')}</p>
           </div>
           <div className="login-form check-email">
-            <p>{t('We sent a link to')} <b>{sentTo}</b>. {t('Tap it to finish making your account, then come back and sign in.')}</p>
+            {fromSignin
+              ? <p>{t(sentFrom === 'lost' ? 'We can send a new confirm link to' : 'Before you can sign in, tap the link we emailed to')} <b>{sentTo}</b>. {t(sentFrom === 'lost' ? 'Tap it to finish making your account, then come back and sign in.' : 'Lost it? Send a new one below.')}</p>
+              : <p>{t('We sent a link to')} <b>{sentTo}</b>. {t('Tap it to finish making your account, then come back and sign in.')}</p>}
             <p>{t("Can't find it? Look in Spam, Junk, or Promotions. It comes from Village Without Borders.")}</p>
             {resendNote && <p className="form-success" role="status">{t(resendNote)}</p>}
-            <button type="button" className="btn btn-outline btn-full" onClick={resendConfirm} disabled={resending}>{t(resending ? 'Sending...' : 'Send it again')}</button>
-            <button type="button" className="btn btn-primary btn-full" onClick={() => { setSentTo(''); setResendNote('') }}>{t('I tapped the link. Sign in')}</button>
+            {error && <p className="form-error" role="alert">{t(error)}</p>}
+            <Turnstile onToken={setCaptcha} resetKey={captchaKey} />{captchaHint}
+            <button type="button" className={'btn btn-full ' + (fromSignin ? 'btn-primary' : 'btn-outline')} onClick={resendConfirm} disabled={resending || resendWait > 0 || needCaptcha} aria-describedby={resendWait > 0 ? 'resend-wait' : undefined}>
+              {t(resending ? 'Sending...' : fromSignin ? 'Send me a new link' : 'Send it again')}
+            </button>
+            {resendWait > 0 && <p id="resend-wait" className="check-email-wait" aria-live="off">{t('You can send another in {n} seconds.', { n: resendWait })}</p>}
+            <button type="button" className={'btn btn-full ' + (fromSignin ? 'btn-outline' : 'btn-primary')} onClick={() => { setSentTo(''); setResendNote(''); setError('') }}>{t('I tapped the link. Sign in')}</button>
+            <button type="button" className="link-button check-email-fix" onClick={() => { setSentTo(''); setResendNote(''); setError(''); setMode(fromSignin ? 'signin' : 'signup') }}>
+              {t('Wrong email? Fix it')}
+            </button>
           </div>
         </div>
-      </div>
+      </main>
     )
   }
 
   // ---- Sign In ----
   if (mode === 'signin') {
     return (
-      <div className="login-page">
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <div className="login-lang"><LangSwitch /></div>
@@ -240,6 +245,19 @@ export default function Login() {
             <p className="login-subtitle">{t('Neighbors helping neighbors')}</p>
           </div>
           <form onSubmit={handleSignIn} className="login-form">
+            {linkTrouble === 'expired' && (
+              <div className="link-trouble" role="status">
+                <b>{t('That email link has expired, or it was already used.')}</b>
+                <p>{t('If you tapped it before, your account is ready. Just sign in below.')}</p>
+                <p>{t('If not, type your email below and tap "Didn\'t get your email?" for a new link.')}</p>
+              </div>
+            )}
+            {linkTrouble === 'reset' && (
+              <div className="link-trouble" role="status">
+                <b>{t('That password reset link has expired, or it was already used.')}</b>
+                <p>{t('Type your email below, then tap "Forgot password?" to get a new one.')}</p>
+              </div>
+            )}
             <h2>{t('Sign in')}</h2>
             <div className="form-field">
               <label htmlFor="email">{t('Email')}</label>
@@ -263,6 +281,10 @@ export default function Login() {
                 {t('Forgot password?')}
               </button>
             )}
+            {/* Dec 5: a lost confirm email is never a dead end. */}
+            <button type="button" className="link-button" onClick={lostLink} style={{ fontSize: '0.95rem', minHeight: '44px' }}>
+              {t("Didn't get your email?")}
+            </button>
             <Turnstile onToken={setCaptcha} resetKey={captchaKey} />{captchaHint}
             <button type="submit" className="btn btn-primary btn-full" disabled={submitting || needCaptcha}>
               {t(submitting ? 'Signing in...' : 'Sign in')}
@@ -280,14 +302,13 @@ export default function Login() {
             </p>
           </form>
         </div>
-      </div>
+      </main>
     )
   }
 
-  // ---- Sign Up Step 1 ----
-  if (step === 1) {
-    return (
-      <div className="login-page">
+  // ---- Sign Up ----
+  return (
+      <main className="login-page">
         <div className="login-card">
           <div className="login-header">
             <div className="login-lang"><LangSwitch /></div>
@@ -295,24 +316,7 @@ export default function Login() {
             <p className="login-subtitle">{t('Neighbors helping neighbors')}</p>
           </div>
           <form onSubmit={handleNext} className="login-form">
-            {totalSteps > 1 && <div className="step-indicator">
-              <span className="step-text">{t('Step {n} of {total}', { n: 1, total: totalSteps })}</span>
-              <div className="step-bar">
-                <div className="step-fill" style={{ width: `${(1 / totalSteps) * 100}%` }} />
-              </div>
-            </div>}
             <h2>{t('Create your account')}</h2>
-            <fieldset className="start-ways">
-              <legend>{t('How do you want to start?')}</legend>
-              <label className={'start-way' + (startWay === 'quick' ? ' on' : '')}>
-                <input type="radio" name="start-way" value="quick" checked={startWay === 'quick'} onChange={() => setStartWay('quick')} />
-                <span><b>{t('Quick start')}</b><small>{t('About 1 minute. Big, simple screens with the main things: get help, give help, and messages. You can set up more later.')}</small></span>
-              </label>
-              <label className={'start-way' + (startWay === 'full' ? ' on' : '')}>
-                <input type="radio" name="start-way" value="full" checked={startWay === 'full'} onChange={() => setStartWay('full')} />
-                <span><b>{t('Full setup')}</b><small>{t('About 10 minutes. Make your avatar, pick your skills, and set up your own cottage map. You get the full app.')}</small></span>
-              </label>
-            </fieldset>
             <div className="form-field">
               <label htmlFor="displayName">{t('Your name or nickname')}</label>
               <input id="displayName" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('What should we call you?')} autoComplete="name" />
@@ -349,16 +353,9 @@ export default function Login() {
             <p style={{ fontSize: '0.875rem', margin: '-0.5rem 0 1rem', color: 'var(--text-secondary)' }}>
               {t("Under 18? You don't need an account to look around.")} <a href="/resources">{t('Find local resources')}</a> {t('or')} <a href="/calendar/embed">{t('see the community calendar')}</a>.
             </p>
-            <label className="checkbox-field" style={{ background: 'var(--green-light)', borderRadius: '10px', padding: '0.75rem 1rem', alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={wantAmbassador} onChange={(e) => setWantAmbassador(e.target.checked)} />
-              <span>
-                <strong style={{ display: 'block', marginBottom: '0.15rem' }}>{t('Apply to be a Hope Ambassador')}</strong>
-                {t('Share a few skills and hours you can spare. An admin looks over each application so this stays a community people can trust. You can also apply later from your Profile.')}
-              </span>
-            </label>
             {error && <p className="form-error" role="alert">{t(error)}</p>}
-            {!wantAmbassador && <Turnstile resetKey={captchaKey} onToken={setCaptcha} />}
-            {!wantAmbassador && captchaHint}
+            <Turnstile resetKey={captchaKey} onToken={setCaptcha} />
+            {captchaHint}
             {(() => {
               // Say what is still missing, so nobody is stuck at a grey button.
               const missing = [
@@ -367,18 +364,18 @@ export default function Login() {
                 !email.trim() && t('your email'),
                 password.length < 6 && t('a password of 6 or more letters or numbers'),
                 !isAdult && t('the 18 or older box'),
-                !wantAmbassador && needCaptcha && t('the person check'),
+                needCaptcha && t('the person check'),
               ].filter(Boolean)
               return missing.length > 0 && (displayName || email || password) ? (
                 <p className="signup-missing" role="status">{t('Still needed:')} {missing.join(', ')}.</p>
               ) : null
             })()}
-            <button type="submit" className="btn btn-primary btn-full" disabled={submitting || (!wantAmbassador && needCaptcha)}>
-              {t(wantAmbassador ? 'Next' : submitting ? 'Creating account...' : 'Create account')}
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting || needCaptcha}>
+              {t(submitting ? 'Creating account...' : 'Create account')}
             </button>
             <p className="login-toggle">
               {t('Already have an account?')}{' '}
-              <button type="button" className="link-button" onClick={() => { setMode('signin'); setStep(1); setError('') }}>
+              <button type="button" className="link-button" onClick={() => { setMode('signin'); setError('') }}>
                 {t('Sign in')}
               </button>
             </p>
@@ -389,77 +386,6 @@ export default function Login() {
             </p>
           </form>
         </div>
-      </div>
+      </main>
     )
-  }
-
-  // ---- Sign Up Step 2: Hope Ambassador ----
-  return (
-    <div className="login-page">
-      <div className="login-card">
-        <div className="login-header">
-          <h1>Village Without Borders</h1>
-          <p className="login-subtitle">{t('Apply to be a Hope Ambassador')}</p>
-        </div>
-        <form onSubmit={handleStep2Submit} className="login-form">
-          <div className="step-indicator">
-            <span className="step-text">{t('Step {n} of {total}', { n: 2, total: 2 })}</span>
-            <div className="step-bar">
-              <div className="step-fill" style={{ width: '100%' }} />
-            </div>
-          </div>
-          <h2>{t('Tell us about your skills')}</h2>
-          <div className="later-note">
-            <span className="later-note-icon" aria-hidden="true"><Icon name="sprout" /></span>
-            <span>{t('No need to get it perfect. Pick at least one skill to start. You can change your skills, distance, and hours anytime in your Profile.')}</span>
-          </div>
-          <div className="form-field">
-            <label>{t('What can you help with?')}</label>
-            <GroupedSkillChips selected={selectedSkills} skills={skillOptions} renderChip={(skill) => (
-              <button key={skill} type="button" className={`skill-chip ${selectedSkills.includes(skill) ? 'active' : ''}`} onClick={() => toggleSkill(skill)}>
-                {t(skill)}
-              </button>
-            )} />
-          </div>
-          <div className="form-field">
-            <label>{t('How far can you help? ({n} miles)', { n: radiusMiles })}</label>
-            <input type="range" min={1} max={50} value={radiusMiles} onChange={(e) => setRadiusMiles(Number(e.target.value))} className="radius-slider" />
-            <div className="radius-labels">
-              <span>1 mi</span>
-              <span>25 mi</span>
-              <span>50 mi</span>
-            </div>
-          </div>
-          <div className="form-field">
-            <label>{t('When are you generally available?')}</label>
-            <AvailabilityPicker value={availability} onChange={setAvailability} />
-          </div>
-          <div className="form-field">
-            <label htmlFor="interests">{t("Anything else you'd like us to know?")}</label>
-            <textarea id="interests" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder={t('Your interests, experience, or why you want to help')} rows={3} />
-          </div>
-          <div className="form-field">
-            <label htmlFor="howKnown">{t('How do you know this community, or who can vouch for you?')}</label>
-            <textarea id="howKnown" value={howKnown} onChange={(e) => setHowKnown(e.target.value)} placeholder={t('A neighbor, a group, an event, or a name an admin can reach out to')} rows={2} />
-          </div>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>{t('An admin reads every application before anyone becomes an Ambassador. Until then you can still ask for help, offer help, and look around.')}</p>
-          <label className="checkbox-field" style={{ background: 'var(--green-light)', borderRadius: '10px', padding: '0.75rem 1rem', alignItems: 'flex-start' }}>
-            <input type="checkbox" checked={campfireNotify} onChange={(e) => setCampfireNotify(e.target.checked)} />
-            <span>
-              <strong style={{ display: 'block', marginBottom: '0.15rem' }}>{t('Notify me about Village Square messages')}</strong>
-              {t("The Village Square holds Announcements, the Ambassadors board, and the village chats you join. Leave this unchecked and you can still read it anytime, you just won't get a push for every message. Change this later from Village Square's settings.")}
-            </span>
-          </label>
-          {error && <p className="form-error" role="alert">{t(error)}</p>}
-          <Turnstile onToken={setCaptcha} resetKey={captchaKey} />{captchaHint}
-          <div className="form-row">
-            <button type="button" className="btn btn-outline" onClick={() => setStep(1)}>{t('Back')}</button>
-            <button type="submit" className="btn btn-primary" disabled={submitting || needCaptcha} style={{ flex: 1 }}>
-              {t(submitting ? 'Creating account...' : 'Create account')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
 }

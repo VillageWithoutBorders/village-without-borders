@@ -666,6 +666,15 @@ export default function VillageScene() {
 
   // Simple view: the places most people need, in this order.
   const simpleMain = cottage ? ['messages', 'help', 'home', 'chat', 'me'] : ['chat', 'neighbors', 'skillshare', 'orgs']
+  const simpleList = simple ? <>
+    <div className="vs-list">{SPOTS.filter((s) => simpleMain.includes(s.k)).sort((a, b) => simpleMain.indexOf(a.k) - simpleMain.indexOf(b.k)).map(roomRow)}</div>
+    {SPOTS.some((s) => !simpleMain.includes(s.k)) && (
+      <details className="op-simple-more">
+        <summary>{cottage ? t('More') : t('More about {village}', { village: village.name })}</summary>
+        <div className="vs-list">{SPOTS.filter((s) => !simpleMain.includes(s.k)).map(roomRow)}</div>
+      </details>
+    )}
+  </> : null
   function roomRow(s) {
     const i = info(s.k)
     return (
@@ -855,6 +864,9 @@ export default function VillageScene() {
         {/* Nov 24 (Jade): Groups and crews sits in the Do something column. Villages, Chats and
             Help are not repeated here: the top bar (Places) and the bottom bar already have them.
             They stay on the cottage map. Simple view keeps its list. */}
+        {/* Dec 8 (Jade's phone): in Simple view the big buttons come first on My Cottage.
+            They used to sit under the greeting and the "You're new here" card, off the screen. */}
+        {simple && cottage && simpleList}
         {cottage && <section id="today" className="vs-panel vs-today" aria-label={t('Today')}>
           <Dashboard embedded extra={!simple ? <div className="vs-list today-do-list">{SPOTS.filter((s) => s.k === 'orgs').map(roomRow)}</div> : null} />
         </section>}
@@ -862,17 +874,9 @@ export default function VillageScene() {
           <button type="button" className="vs-big vs-find" onClick={() => navigate('/ask')}>{t('Ask for Help')}</button>
           <button type="button" className="vs-big vs-offer" onClick={() => navigate('/skillshare')}>{t('Offer Help')}</button>
         </div>}
-        {!(cottage && !simple) && <h2 className="vs-pick-h">{t('Or pick from the list')}</h2>}
+        {!cottage && <h2 className="vs-pick-h">{t('Or pick from the list')}</h2>}
         {/* Simple view (Oct 27): the main places first, the rest folded under More. */}
-        {simple ? <>
-          <div className="vs-list">{SPOTS.filter((s) => simpleMain.includes(s.k)).sort((a, b) => simpleMain.indexOf(a.k) - simpleMain.indexOf(b.k)).map(roomRow)}</div>
-          {SPOTS.some((s) => !simpleMain.includes(s.k)) && (
-            <details className="op-simple-more">
-              <summary>{cottage ? t('More') : t('More about {village}', { village: village.name })}</summary>
-              <div className="vs-list">{SPOTS.filter((s) => !simpleMain.includes(s.k)).map(roomRow)}</div>
-            </details>
-          )}
-        </> : !cottage && <div className="vs-list">{SPOTS.map(roomRow)}</div>}
+        {simple ? (!cottage && simpleList) : !cottage && <div className="vs-list">{SPOTS.map(roomRow)}</div>}
         {/* Your cottage already has Calendar in its list, so no separate Events button there (Nov 8). */}
         {/* Oct 28 (Jade): My Corner is no longer repeated under the cottage map. The My Corner button opens it. */}
       </div>

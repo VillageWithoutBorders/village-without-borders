@@ -181,7 +181,7 @@ export default function FirstVillage() {
   const where = place || zip
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card fv1-card">
         <div className="login-header">
           <span aria-hidden="true"><Icon name="houses" size={40} /></span>
@@ -287,6 +287,6 @@ export default function FirstVillage() {
           onCancel={() => { setRisk(null); setRiskError('') }}
         />
       )}
-    </div>
+    </main>
   )
 }

@@ -315,24 +315,40 @@ export default function World() {
   const view = net === 'villages' ? villageMap : orgMap
 
   // Nov 11 (Jade's phone at Largest): names on the globe never sit on top of each other
-  // or under Announcements. Your own places keep their names first; a name that would
-  // overlap is hidden on the globe (every name is still in the list below, and on the button).
+  // or under Announcements. Your own places keep their names first.
+  // Dec 11 (Jade): names also stay off the pins (the houses, group markers and campfires).
+  // A name that would touch something moves below, above, or to the side first. Only if
+  // every spot is taken is it hidden on the globe (every name is still in the list below,
+  // and on the button).
   useLayoutEffect(() => {
     const root = globeRef.current
     if (!root) return
     const wrap = root.closest('.wd-globe-wrap')
     function fit() {
       const tags = [...root.querySelectorAll('.wd-tag, .wd-org-tag')]
-      tags.forEach((el) => el.classList.remove('wd-tag-hide'))
+      tags.forEach((el) => { el.classList.remove('wd-tag-hide'); el.style.translate = '' })
       const news = wrap && wrap.querySelector('.wd-news')
+      const box = (wrap || root).getBoundingClientRect()
       const kept = news ? [news.getBoundingClientRect()] : []
+      // Pins: a label may sit on its own pin (your village's name under its house), never on another.
+      const pins = [...root.querySelectorAll('.wd-circle .wd-em, .wd-org .wd-em, .wd-mid')]
+        .map((el) => ({ owner: el.closest('[data-v]')?.dataset.v || el.closest('.wd-org') || el, r: el.getBoundingClientRect() }))
+        .filter((p) => p.r.width > 0)
       const mine = (el) => (el.classList.contains('wd-tag-under') || !!el.closest('.wd-org.wd-in') ? 1 : 0)
       const hits = (a, b) => !(a.right - 2 <= b.left || b.right - 2 <= a.left || a.bottom - 2 <= b.top || b.bottom - 2 <= a.top)
+      const move = (r, dx, dy) => ({ left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy })
       tags.sort((a, b) => mine(b) - mine(a)).forEach((el) => {
         const r = el.getBoundingClientRect()
         if (r.width === 0) return
-        if (kept.some((k) => hits(k, r))) el.classList.add('wd-tag-hide')
-        else kept.push(r)
+        const own = el.dataset.v || el.closest('.wd-org')
+        const blocked = (q) => kept.some((k) => hits(k, q)) || pins.some((p) => p.owner !== own && hits(p.r, q))
+          || q.left < box.left || q.right > box.right || q.top < box.top || q.bottom > box.bottom
+        const h = r.height + 4, w = r.width / 2 + 4
+        const tries = [[0, 0], [0, h], [0, -h], [w, 0], [-w, 0], [w, h], [-w, h], [w, -h], [-w, -h]]
+        const spot = tries.find(([dx, dy]) => !blocked(move(r, dx, dy)))
+        if (!spot) { el.classList.add('wd-tag-hide'); return }
+        if (spot[0] || spot[1]) el.style.translate = spot[0] + 'px ' + spot[1] + 'px'
+        kept.push(move(r, spot[0], spot[1]))
       })
     }
     fit()
@@ -389,7 +405,7 @@ export default function World() {
             </svg>
 
             {net === 'villages' && villageMap && villageMap.nodes.map((v) => (
-              <button key={v.id} type="button" className={'wd-circle' + (v.is_mine ? ' wd-in' : ' wd-none')}
+              <button key={v.id} type="button" data-v={v.id} className={'wd-circle' + (v.is_mine ? ' wd-in' : ' wd-none')}
                 style={{ left: v.gx + '%', top: v.gy + '%', width: (v.gr * 2) + '%' }}
                 aria-label={v.name + (v.is_mine ? t(', you are in. Step inside.') : t(', not joined yet'))}
                 onClick={() => tapVillage(v)}>
@@ -397,7 +413,7 @@ export default function World() {
               </button>
             ))}
             {net === 'villages' && villageMap && villageMap.nodes.map((v) => (
-              <span key={'t' + v.id} className={'wd-tag' + (v.is_mine ? ' wd-tag-under' : ' wd-tag-mid')} aria-hidden="true" style={{ left: v.gx + '%', top: v.gy + '%' }}>
+              <span key={'t' + v.id} data-v={v.id} className={'wd-tag' + (v.is_mine ? ' wd-tag-under' : ' wd-tag-mid')} aria-hidden="true" style={{ left: v.gx + '%', top: v.gy + '%' }}>
                 {/* Round C (Nov 10): "+ Cleveland, TN" now says what a tap does. */}
                 {v.is_mine ? shortName(v.name) : t('Join {name}', { name: shortName(v.name) })}
               </span>

@@ -46,7 +46,7 @@ export default function AmbassadorBanner() {
         </div>
       </div>
       <div className="push-banner-actions">
-        <button className="btn btn-primary btn-sm" onClick={() => navigate('/profile')}>{t('Apply')}</button>
+        <button className="btn btn-primary btn-sm" onClick={() => navigate('/profile?apply=1')}>{t('Apply')}</button>
         <button className="push-banner-dismiss" onClick={handleDismiss}>{t('Not now')}</button>
       </div>
     </div>

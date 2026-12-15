@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useUnreadCount } from '../context/UnreadCountContext'
 import { supabase } from '../supabaseClient'
 import { saveSimpleView } from '../utils/simpleView'
-import { startPath, setupWaiting } from '../utils/startPath'
+import { offerMakeItYours } from '../utils/startPath'
 import Icon from '../components/Icon'
 import OrgInvites from '../components/OrgInvites'
 import PushBanner from '../components/PushBanner'
@@ -64,7 +64,8 @@ export default function SimpleHome() {
 
   // Quick start (Nov 1): Full setup waits here until they want it, or say not now.
   const [setupHidden, setSetupHidden] = useState(false)
-  const offerSetup = startPath(user) === 'quick' && setupWaiting(profile) && !setupHidden
+  // Dec 7: one sign-up, so everyone but the old Full setup path gets the offer.
+  const offerSetup = offerMakeItYours(user, profile) && !setupHidden
   async function notNow() {
     setSetupHidden(true)
     const { error } = await supabase.rpc('set_my_setup_done')

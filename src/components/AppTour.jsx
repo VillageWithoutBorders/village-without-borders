@@ -98,10 +98,12 @@ const ALL_STEPS = [
 const SIMPLE_STEPS = [
   {
     route: '/',
-    target: '[data-tour="simple-buttons"]',
+    // Dec 8 (Jade's phone): a plain welcome, with no ring. Ringing the big buttons made a
+    // spot taller than the room beside the card at big text sizes, so the card covered it.
+    // The next steps ring one thing each.
     icon: '\u{1F3E1}',
     title: 'Welcome to the village',
-    body: 'These big buttons are the main things. Get help, find food and rides, help a neighbor, or read your messages.',
+    body: 'The big buttons on your home page are the main things: get help, find food and rides, help a neighbor, and read your messages.',
   },
   {
     route: '/',

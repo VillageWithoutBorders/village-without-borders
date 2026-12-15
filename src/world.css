@@ -256,3 +256,36 @@
   html:not(.simple) .wd-page .vs-shade { align-items: flex-start; }
   html:not(.simple) .wd-page .vs-sheet { height: auto; max-height: 100%; overflow-y: auto; }
 }
+
+/* ---------- Dec 11 (Jade's phone at Largest, Space Station skin) ----------
+   1. Villages, Groups, Resources stay one row of three equal buttons at every text size.
+      The words shrink a little to fit, and can wrap inside their own button.
+   2. Room at the bottom so the last words can scroll clear of the round ? button.
+   3. Announcements sits just above the globe's top right corner, outside the circle. */
+.wd-switch { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; flex-wrap: nowrap; }
+.wd-switch button { min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
+:is(html.text-large, html.text-larger, html.text-largest) .wd-switch { gap: 4px; padding: 3px; }
+:is(html.text-large, html.text-larger, html.text-largest) .wd-switch button { font-size: min(1rem, 4.1vw); padding: 4px 2px; }
+@media (max-width: 359px) { .wd-switch button { font-size: min(1rem, 4.1vw); padding: 4px 2px; } }
+
+/* Only this page: the village and cottage maps fill the screen and keep their own layout. */
+@media (max-width: 1023px) {
+  .app-main-what .wd-page { padding-bottom: 4.75rem; }
+}
+
+.wd-globe-wrap:has(> .wd-news) { margin-top: calc(2.75rem + 8px); }
+.wd-globe-wrap > .wd-news {
+  top: auto !important; right: 0 !important; bottom: calc(100% + 4px);
+  flex-direction: row !important; gap: 6px; min-height: 44px; max-width: 100%; padding: 4px 12px !important; border-radius: 999px !important;
+}
+.wd-globe-wrap > .wd-news .wd-news-pic { width: 1.6rem; height: 1.6rem; flex: none; }
+.wd-globe-wrap > .wd-news .wd-news-word { font-size: 0.75rem; white-space: nowrap; }
+
+/* Dec 11: very narrow (a small phone zoomed to 200%, under 240 wide). Everything is
+   already twice as big on the glass, so words get a little smaller in CSS terms and
+   the edges get thinner, so whole words still fit in each button. */
+@media (max-width: 239px) {
+  .wd-page { padding-left: 6px; padding-right: 6px; }
+  .wd-switch { gap: 2px !important; padding: 2px !important; }
+  .wd-switch button { padding: 2px 0 !important; font-size: min(1rem, 4.4vw) !important; overflow-wrap: normal; }
+}

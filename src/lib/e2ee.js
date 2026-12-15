@@ -537,6 +537,93 @@ export async function decryptFromSender(ciphertextB64, nonceB64, senderUserId) {
 }
 
 // ---------------------------------------------------------------------
+// Catch-up for new devices (Dec 8, Jade chose this)
+//
+// A message is locked only for the devices each person had when it was sent.
+// So when someone starts using a new phone, a different browser, or the
+// iPhone home-screen app (which keeps its own storage, apart from Safari),
+// recent messages showed "[Unable to decrypt this message]" there.
+//
+// Now, when the SENDER opens the chat, their app looks at their own messages
+// from the last 14 days. For each device (theirs or the other person's) that
+// was added after a message was sent, it opens the sender's own copy on this
+// device and locks a fresh copy for the new device. The text never leaves the
+// sender's phone unlocked; VWB still only ever stores locked copies.
+//
+// The trade-off Jade accepted: anyone who got into an account could read up
+// to 14 days of a chat once the other person opens it. Older messages are
+// never caught up. Works quietly in the background and never blocks the chat.
+// ---------------------------------------------------------------------
+const CATCH_UP_DAYS = 14
+const CATCH_UP_DONE = 'vwb_catchup_done'
+
+function catchUpDone() {
+  try { return new Set(JSON.parse(localStorage.getItem(CATCH_UP_DONE) || '[]')) } catch { return new Set() }
+}
+function rememberCatchUp(set) {
+  try { localStorage.setItem(CATCH_UP_DONE, JSON.stringify([...set].slice(-500))) } catch { /* private window */ }
+}
+
+// messages: the chat's rows ({ id, sender_id, created_at, body, deleted_at }).
+// Returns how many copies were added (0 when there was nothing to do).
+export async function catchUpNewDevices({ senderId, recipientId, messages }) {
+  try {
+    const since = Date.now() - CATCH_UP_DAYS * 24 * 60 * 60 * 1000
+    const mine = (messages || []).filter(m => m.sender_id === senderId && !m.body && !m.deleted_at && Date.parse(m.created_at) >= since)
+    if (mine.length === 0) return 0
+
+    const identity = await idbGet(IDENTITY_KEY)
+    if (!identity) return 0
+    const { data: devices, error } = await supabase
+      .from('user_devices').select('user_id, device_id, public_key, created_at').in('user_id', [recipientId, senderId])
+    if (error) { console.error('[e2ee] catch-up: could not list devices', error); return 0 }
+
+    const done = catchUpDone()
+    let sodium = null
+    let added = 0
+    for (const msg of mine) {
+      const sentAt = Date.parse(msg.created_at)
+      // Devices added after this message went out never got a copy of it.
+      // (This device is skipped: if it is newer than the message, it has no
+      // copy to open either, and another of the sender's devices will do it.)
+      const newer = (devices || []).filter(d => d.device_id !== identity.deviceId && d.created_at && Date.parse(d.created_at) > sentAt + 1000)
+      const todo = newer.filter(d => !done.has(msg.id + ':' + d.device_id))
+      if (todo.length === 0) continue
+
+      const { data: copy, error: copyErr } = await supabase
+        .from('encrypted_message_copies').select('version, ciphertext, nonce')
+        .eq('message_id', msg.id).eq('user_id', senderId).eq('device_id', identity.deviceId)
+        .order('version', { ascending: false }).limit(1).maybeSingle()
+      if (copyErr) { console.error('[e2ee] catch-up: could not read own copy', copyErr); continue }
+      if (!copy) continue
+      const text = await decryptFromSender(copy.ciphertext, copy.nonce, senderId)
+      if (text == null) continue
+
+      if (!sodium) { sodium = (await import('libsodium-wrappers')).default; await sodium.ready }
+      const rows = encryptCopies(sodium, identity, text, todo.map(d => ({ userId: d.user_id, deviceId: d.device_id, publicKey: d.public_key })))
+      for (const row of rows) {
+        const { error: insErr } = await supabase
+          .from('encrypted_message_copies')
+          .insert({ ...row, message_id: msg.id, version: copy.version || 1 })
+        // 23505: that device already has a copy (another of the sender's
+        // devices got there first). Either way, it's done.
+        if (!insErr || insErr.code === '23505') {
+          done.add(msg.id + ':' + row.device_id)
+          if (!insErr) added++
+        } else {
+          console.error('[e2ee] catch-up: could not add a copy', insErr)
+        }
+      }
+    }
+    rememberCatchUp(done)
+    return added
+  } catch (e) {
+    console.error('[e2ee] catch-up failed', e)
+    return 0
+  }
+}
+
+// ---------------------------------------------------------------------
 // Group boards
 //
 // Same locks as private messages: each post is encrypted once for every

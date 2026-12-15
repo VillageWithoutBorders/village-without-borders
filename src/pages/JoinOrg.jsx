@@ -96,7 +96,7 @@ export default function JoinOrg() {
   if (authLoading || checking) return null
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card">
         <div className="login-header">
           <h1>Village Without Borders</h1>
@@ -178,6 +178,6 @@ export default function JoinOrg() {
           </form>
         )}
       </div>
-    </div>
+    </main>
   )
 }

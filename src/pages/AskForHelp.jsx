@@ -14,6 +14,7 @@ import Icon from '../components/Icon'
 import { isSimpleView } from '../utils/simpleView'
 import { savePendingAsk, isNoSignal } from '../utils/pendingAsks'
 import { useT } from '../utils/lang'
+import { pronounVars } from '../utils/pronouns'
 import '../desktop-forms.css'
 
 // Each choice also sets when the request closes on its own (set by the database):
@@ -87,7 +88,11 @@ export default function AskForHelp() {
     // Can I post for someone else? Filled from my_ask_for_others_status().
     const [forStatus, setForStatus] = useState(null)
     const forOther = !editId && forWho === 'other'
-    const theirName = forName.trim() || t('them')
+    // Dec 11 (Jade): with a name, "does Ruth need". With no name, their pronouns and a
+    // verb that agrees: "do they need". We don't ask for pronouns, so it is always they.
+    const aboutThem = (withName, withPronoun) => forName.trim()
+        ? t(withName, { name: forName.trim() })
+        : t(withPronoun, pronounVars('they'))
 
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
@@ -317,7 +322,7 @@ export default function AskForHelp() {
             </div>
             <p className="ask-intro">
                 {forOther
-                    ? t('Tell us what {name} needs. Helpers will talk with you, and you pass things along. Never share their address here.', { name: theirName })
+                    ? aboutThem('Tell us what {name} needs. Helpers will talk with you, and you pass things along. Never share their address here.', 'Tell us what {they} {need}. Helpers will talk with you, and you pass things along. Never share {their} address here.')
                     : t('Tell us what you need. Neighbors and Hope Ambassadors near you will see it, with your name and town. Never your address.')}
             </p>
 
@@ -421,9 +426,9 @@ export default function AskForHelp() {
 
                     <label className="checkbox-field ask-consent">
                         <input type="checkbox" checked={forConsent} onChange={(e) => setForConsent(e.target.checked)} />
-                        <span>{t("{name} said it's okay for me to post this.", { name: forName.trim() || t('They') })}</span>
+                        <span>{aboutThem("{name} said it's okay for me to post this.", "{They} said it's okay for me to post this.")}</span>
                     </label>
-                    <p className="field-hint" style={{ marginTop: 0 }}>{t('Helpers will message you, not {name}. You pass things along.', { name: theirName })}</p>
+                    <p className="field-hint" style={{ marginTop: 0 }}>{aboutThem('Helpers will message you, not {name}. You pass things along.', 'Helpers will message you, not {them}. You pass things along.')}</p>
                 </div>
             )}
 
@@ -438,7 +443,7 @@ export default function AskForHelp() {
             <form onSubmit={handleSubmit} className="ask-form">
 
                 <div className="form-field">
-                    <label id="skillNeededQ">{forOther ? t('What kind of help does {name} need?', { name: theirName }) : t('What kind of help do you need?')}</label>
+                    <label id="skillNeededQ">{forOther ? aboutThem('What kind of help does {name} need?', 'What kind of help {do} {they} need?') : t('What kind of help do you need?')}</label>
                     <div role="group" aria-labelledby="skillNeededQ">
                     <GroupedSkillChips selected={skillNeeded ? [skillNeeded] : []} skills={skills} renderChip={(skill) => (
                         <button
@@ -463,7 +468,7 @@ export default function AskForHelp() {
                         id="description"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder={forOther ? t('What does {name} need? Leave out their address and anything private.', { name: theirName }) : t("Describe your situation. Be as specific as you're comfortable with.")}
+                        placeholder={forOther ? aboutThem('What does {name} need? Leave out their address and anything private.', 'What {do} {they} need? Leave out {their} address and anything private.') : t("Describe your situation. Be as specific as you're comfortable with.")}
                         rows={4}
                         required
                     />

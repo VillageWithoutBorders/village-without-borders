@@ -6,7 +6,9 @@ import { saveSimpleView, phoneUsesLargeText, isSimpleView } from '../utils/simpl
 import { startPath } from '../utils/startPath'
 import { useT } from '../utils/lang'
 
-// Asked once: Simple view or everything. Shows when the account has never
+// Asked once: Simple view or everything. Dec 7 (Jade): with one sign-up this is
+// the only place the choice comes up, asked as a plain yes or no.
+// Shows when the account has never
 // answered (simple_view is empty). The tour waits until this is answered.
 export default function SimpleOffer() {
   const t = useT()
@@ -46,17 +48,17 @@ export default function SimpleOffer() {
   return (
     <div className="tools-shade so-shade">
       <div className="tools-sheet so-sheet" role="dialog" aria-modal="true" aria-labelledby="so-h">
-        <h2 id="so-h" tabIndex={-1} ref={headRef}>{t('How would you like the app to look?')}</h2>
+        <h2 id="so-h" tabIndex={-1} ref={headRef}>{t('Want bigger, simpler screens?')}</h2>
         {large && <p className="so-text">{t('Your phone uses large text, so Simple view may feel easier.')}</p>}
         <button type="button" className="so-choice so-choice-simple" disabled={busy} onClick={() => pick(true)}>
-          <b>{t('Simple')}</b>
-          <span>{t('Bigger words and buttons. A plain home page with the main things: get help, give help, and messages.')}</span>
+          <b>{t('Yes, keep it simple')}</b>
+          <span>{t('Bigger words and buttons, with the main things: get help, give help, and messages.')}</span>
         </button>
         <button type="button" className="so-choice" disabled={busy} onClick={() => pick(false)}>
-          <b>{t('Everything')}</b>
+          <b>{t('No, show me everything')}</b>
           <span>{t('The full app: maps of your village and area, group chats, a calendar, and more.')}</span>
         </button>
-        <p className="so-text">{t('You can change this any time in Settings.')}</p>
+        <p className="so-text">{t('Either way, you can do all the same things. You can switch any time in Settings.')}</p>
       </div>
     </div>
   )
