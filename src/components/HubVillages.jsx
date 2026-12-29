@@ -59,8 +59,8 @@ export default function HubVillages({ onOpen, selectedId }) {
     return (
       <button key={b.id} type="button" className={'cal-card' + (selectedId && (selectedId === b.id || (selectedId === 'square' && b.is_general)) ? ' hub-row-on' : '')} style={{ width: '100%', textAlign: 'left', minHeight: '44px', marginBottom: '0.6rem', ...(n > 0 ? { borderLeft: '4px solid var(--danger)' } : {}) }}
         aria-current={selectedId === b.id ? 'true' : undefined}
-        aria-label={b.name + (n ? ', ' + t('{n} new', { n }) : '')} onClick={() => (onOpen ? onOpen(b.id) : navigate('/village-square?board=' + b.id))}>
-        <span className="cal-card-title"><Icon name={icon} /> {b.name}{n > 0 && <span className="hub-tab-count" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{t('{n} new', { n: n > 9 ? '9+' : n })}</span>}</span>
+        onClick={() => (onOpen ? onOpen(b.id) : navigate('/village-square?board=' + b.id))}>
+        <span className="cal-card-title"><Icon name={icon} /> {b.name}{n > 0 && <span className="sr-only">, </span>}{n > 0 && <span className="hub-tab-count" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{t('{n} new', { n: n > 9 ? '9+' : n })}</span>}</span>
         <span className="cal-card-meta">{note}</span>
       </button>
     )

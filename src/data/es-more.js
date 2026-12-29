@@ -6111,6 +6111,11 @@ const more = {
   // Help me start (Dec 29)
   'Help me start': 'Ayúdeme a empezar',
   "Lines you leave blank won't be sent.": 'Las líneas que deje en blanco no se enviarán.',
+  // Dec 29: Messages accessibility (chat names for screen readers).
+  '{name} messages': 'Mensajes de {name}',
+  'Change chat. Now in': 'Cambiar de chat. Ahora en',
+  'new in other chats': 'nuevos en otros chats',
+  '{n} chats': '{n} chats',
 }
 
 export default more
