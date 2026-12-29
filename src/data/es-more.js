@@ -6114,7 +6114,8 @@ const more = {
   // Dec 29: Messages accessibility (chat names for screen readers).
   '{name} messages': 'Mensajes de {name}',
   'Change chat. Now in': 'Cambiar de chat. Ahora en',
-  'new in other chats': 'nuevos en otros chats',
+  '1 new in other chats': '1 nuevo en otros chats',
+  '{n} new in other chats': '{n} nuevos en otros chats',
   '{n} chats': '{n} chats',
 }
 

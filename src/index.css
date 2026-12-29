@@ -8075,6 +8075,16 @@ h1[data-tr~="what"] { padding-right: 52px !important; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) h1 { font-size: 1rem !important; line-height: 1.2; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) .convo-context { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) > button { flex: none; padding: 0 !important; }
+:is(html.text-larger, html.text-largest) .cf-head-actions > button { flex: none; padding: 0 !important; }
+:is(html.text-larger, html.text-largest) .cf-head-actions { gap: 8px !important; }
+/* Dec 29 (Jade): the village chat title never runs under its buttons. When a letter of the title
+   would sit under one (hooks/useHeadWrap.js), the title takes the whole top row, and Back and
+   the other buttons share the row under it: Back on the left, the rest on the right. */
+.cf-head.cf-head-wrap { flex-wrap: wrap; row-gap: 4px; }
+.cf-head-wrap > .cf-head-info { flex: 1 1 100% !important; min-width: 0 !important; }
+.cf-head-wrap > button { order: 2; }
+.cf-head-wrap > .cf-head-actions { order: 3; }
+.cf-head-wrap .cf-head-title { min-width: 0; overflow-wrap: anywhere; }
 :is(html.text-larger, html.text-largest) .convo-header-info { min-width: 0; flex: 1 1 auto; }
 :is(html.text-larger, html.text-largest) .cf-pick-row { padding: 4px 6px !important; }
 :is(html.text-larger, html.text-largest) .cf-pick { min-height: 44px !important; padding: 0 0.6rem !important; }
