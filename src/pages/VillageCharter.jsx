@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import BackLink from '../components/BackLink'
 import Icon from '../components/Icon'
+import { askConfirm } from '../components/AdminDialog'
+import { BLANK, CHARTER_STARTER, hasRule, toggleRule } from '../data/charterStarter'
 import { useT, t as tr, getLang } from '../utils/lang'
 
 // A village's own charter (vwb-village-charter.sql): where the name comes
@@ -12,6 +14,9 @@ import { useT, t as tr, getLang } from '../utils/lang'
 // Anyone signed in can read it. The Keeper or a Helper writes a change;
 // another leader says yes before it goes live (a village with one leader
 // goes live right away). Every change is in the role log.
+//
+// Dec 28 (Jade): empty boxes are hard to start, so each part has a starter:
+// lines with blanks for the first two, and rules to tap for the third.
 
 const LIMITS = { story: 600, cares: 600, rules: 1200 }
 
@@ -47,6 +52,9 @@ export default function VillageCharter() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [blanks, setBlanks] = useState({}) // parts that still have a ____ in them
+  const [showRules, setShowRules] = useState(false)
+  const boxes = useRef({})
 
   async function load() {
     const { data, error: err } = await supabase.rpc('village_charter_get', { p_village: id })
@@ -68,13 +76,46 @@ export default function VillageCharter() {
   function startEdit() {
     setError(''); setNote('')
     setStory(c?.story || ''); setCares(c?.cares || ''); setRules(c?.house_rules || '')
+    setBlanks({}); setShowRules(!c?.house_rules)
     setEditing(true)
+  }
+
+  const parts = { story: [story, setStory], cares: [cares, setCares], rules: [rules, setRules] }
+
+  function write(part, text) {
+    parts[part][1](text)
+    if (blanks[part] && !BLANK.test(text)) setBlanks((b) => ({ ...b, [part]: false }))
+  }
+
+  // Puts the cursor on the first blank, so typing fills it in.
+  function goToBlank(part, text) {
+    const box = boxes.current[part]
+    const m = BLANK.exec(text)
+    if (!box) return
+    box.focus()
+    if (m) box.setSelectionRange(m.index, m.index + m[0].length)
+  }
+
+  // The button only shows on an empty box, so it never writes over anyone's words.
+  function fillStarter(part) {
+    const text = starter[part]
+    write(part, text)
+    setTimeout(() => goToBlank(part, text), 0)
+  }
+
+  async function cancel() {
+    const changed = story !== (c?.story || '') || cares !== (c?.cares || '') || rules !== (c?.house_rules || '')
+    if (changed && !(await askConfirm(tr('Stop writing? The words you changed here will be erased.'), { yes: tr('Erase them'), no: tr('Keep writing'), danger: true }))) return
+    setEditing(false); setError('')
   }
 
   async function save(e) {
     e.preventDefault()
     if (busy) return
     setError(''); setNote('')
+    const left = Object.keys(parts).filter((k) => BLANK.test(parts[k][0]))
+    setBlanks(Object.fromEntries(left.map((k) => [k, true])))
+    if (left.length) { goToBlank(left[0], parts[left[0]][0]); return }
     setBusy(true)
     const { data, error: err } = await supabase.rpc('village_charter_propose', { p_village: id, p_story: story, p_cares: cares, p_rules: rules })
     setBusy(false)
@@ -109,6 +150,13 @@ export default function VillageCharter() {
 
   const hasCharter = !!(c && (c.story || c.cares || c.house_rules))
   const left = (s, max) => max - s.length
+  const starter = CHARTER_STARTER[getLang()] || CHARTER_STARTER.en
+  const starterButton = (part, label) => !parts[part][0].trim() && (
+    <button type="button" className="btn btn-outline ch-starter" aria-label={t(label)} onClick={() => fillStarter(part)}>{t('Use a starter')}</button>
+  )
+  const blankError = (part) => blanks[part] && (
+    <p className="form-error" role="alert" id={'ch-' + part + '-blank'}>{t('There is still a blank ( ____ ) here. Fill it in, or take that line out.')}</p>
+  )
 
   return (
     <div className="cal-page ch-page">
@@ -166,22 +214,45 @@ export default function VillageCharter() {
 
           <label htmlFor="ch-story">{t('Our story')}</label>
           <p className="ch-help" id="ch-story-help">{t('Where does the village name come from? What is this place like?')}</p>
-          <textarea id="ch-story" rows={4} maxLength={LIMITS.story} value={story} onChange={(e) => setStory(e.target.value)} aria-describedby="ch-story-help ch-story-left" />
+          {starterButton('story', 'Use a starter for Our story')}
+          <textarea id="ch-story" ref={(el) => { boxes.current.story = el }} rows={6} maxLength={LIMITS.story} value={story} onChange={(e) => write('story', e.target.value)} aria-invalid={!!blanks.story} aria-describedby={'ch-story-help ch-story-left' + (blanks.story ? ' ch-story-blank' : '')} />
+          {blankError('story')}
           <p className="ch-left" id="ch-story-left">{t('{n} letters left', { n: left(story, LIMITS.story) })}</p>
 
           <label htmlFor="ch-cares">{t('What we care about')}</label>
           <p className="ch-help" id="ch-cares-help">{t('What do neighbors here want to do together?')}</p>
-          <textarea id="ch-cares" rows={4} maxLength={LIMITS.cares} value={cares} onChange={(e) => setCares(e.target.value)} aria-describedby="ch-cares-help ch-cares-left" />
+          {starterButton('cares', 'Use a starter for What we care about')}
+          <textarea id="ch-cares" ref={(el) => { boxes.current.cares = el }} rows={6} maxLength={LIMITS.cares} value={cares} onChange={(e) => write('cares', e.target.value)} aria-invalid={!!blanks.cares} aria-describedby={'ch-cares-help ch-cares-left' + (blanks.cares ? ' ch-cares-blank' : '')} />
+          {blankError('cares')}
           <p className="ch-left" id="ch-cares-left">{t('{n} letters left', { n: left(cares, LIMITS.cares) })}</p>
 
           <label htmlFor="ch-rules">{t('Our house rules')}</label>
           <p className="ch-help" id="ch-rules-help">{t('A few rules for this village, on top of the Community Guidelines. One per line works well.')}</p>
-          <textarea id="ch-rules" rows={6} maxLength={LIMITS.rules} value={rules} onChange={(e) => setRules(e.target.value)} aria-describedby="ch-rules-help ch-rules-left" />
+          <details className="ch-picks" open={showRules} onToggle={(e) => setShowRules(e.currentTarget.open)}>
+            <summary>{t('Pick from a list')}</summary>
+            <p className="ch-help">{t('Tap a rule to add it. Tap again to take it out. 3 to 5 is plenty.')}</p>
+            <ul>
+              {starter.rules.map((rule) => {
+                const on = hasRule(rules, rule)
+                const full = !on && toggleRule(rules, rule).length > LIMITS.rules
+                return (
+                  <li key={rule}>
+                    <button type="button" className={'ch-pick' + (on ? ' on' : '')} aria-pressed={on} disabled={full} onClick={() => write('rules', toggleRule(rules, rule))}>
+                      <span className="ch-pick-mark" aria-hidden="true">{on ? '\u2713' : '+'}</span>
+                      <span>{rule}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </details>
+          <textarea id="ch-rules" ref={(el) => { boxes.current.rules = el }} rows={6} maxLength={LIMITS.rules} value={rules} onChange={(e) => write('rules', e.target.value)} aria-invalid={!!blanks.rules} aria-describedby={'ch-rules-help ch-rules-left' + (blanks.rules ? ' ch-rules-blank' : '')} />
+          {blankError('rules')}
           <p className="ch-left" id="ch-rules-left">{t('{n} letters left', { n: left(rules, LIMITS.rules) })}</p>
 
           {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="btn btn-primary btn-full" disabled={busy}>{busy ? t('Saving...') : c.one_leader ? t('Save and make it live') : t('Save and ask for a yes')}</button>
-          <button type="button" className="btn btn-outline btn-full ch-gap" disabled={busy} onClick={() => { setEditing(false); setError('') }}>{t('Cancel')}</button>
+          <button type="button" className="btn btn-outline btn-full ch-gap" disabled={busy} onClick={cancel}>{t('Cancel')}</button>
         </form>
       )}
 
