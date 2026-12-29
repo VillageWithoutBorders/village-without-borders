@@ -8698,6 +8698,13 @@ html.places-on:is(.text-large, .text-larger, .text-largest) { --places-h: calc(4
 .cf-help-start p { margin: 0; }
 /* Big text: the note is read aloud but not shown, so Send stays on the screen. */
 html.text-larger .cf-help-start p, html.text-largest .cf-help-start p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Dec 29 (Jade): big text with the first hello showing. A slimmer Help me start (still 44px tall),
+   a box at most two lines tall that scrolls inside, and less empty room in the chat above,
+   so the box and Send stay on a 320 by 800 phone. Words stay the same size. */
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start { padding-top: 4px; }
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start .help-me-start { margin: 0 0 4px; padding: 4px 14px; }
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start + .cf-compose textarea { max-height: calc(3.9rem + 2px) !important; }
+:is(html.text-large, html.text-larger, html.text-largest) [role="log"]:has(~ .cf-help-start) { padding-top: 4px !important; padding-bottom: 4px !important; }
 .amb-apply-nav .btn { min-height: 48px; }
 
 /* Dec 8: a message this device can't open (sent before the device was set up) */
