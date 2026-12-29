@@ -36,6 +36,8 @@ export default function Campfire({ pane = false }) {
   // Chat pages draw their own way back (the frame shows no Back on chats).
   const goBack = (fallback) => (location.key !== 'default' ? navigate(-1) : navigate(fallback))
   const wide = useWideScreen()
+  // On a computer, this page hands over to Messages, which shows the same chat in its pane.
+  const movingToMessages = !pane && wide && !isSimpleView()
   const [rawParams, setRawParams] = useSearchParams()
   // In the pane, read and write the board through Messages' ?open= instead of ?board=.
   const searchParams = pane ? (() => {
@@ -354,6 +356,9 @@ export default function Campfire({ pane = false }) {
   // and leave room after it for them to say more. Only if they have not posted here yet.
   useEffect(() => {
     if (introDone.current || searchParams.get('intro') !== '1') return
+    // Dec 29: leave the hello for the pane. This page is about to close, and it used to
+    // sometimes take the hello with it, so new neighbors on a computer saw an empty box.
+    if (movingToMessages) return
     if (loading || memberVillages === null || !activeBoard?.village_id) return
     if (!memberSet.has(activeBoard.village_id)) return
     introDone.current = true
@@ -603,7 +608,7 @@ export default function Campfire({ pane = false }) {
   }
 
   // A village chat opened on a computer shows inside Messages, beside the list (Nov 7).
-  if (!pane && wide && !isSimpleView()) {
+  if (movingToMessages) {
     const q = new URLSearchParams({ tab: 'villages', open: rawParams.get('board') || 'square' })
     if (rawParams.get('intro')) q.set('intro', rawParams.get('intro'))
     return <Navigate to={'/messages?' + q.toString()} replace />
