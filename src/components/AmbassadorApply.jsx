@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import GroupedSkillChips from './GroupedSkillChips'
+import HelpMeStart from './HelpMeStart'
 import Icon from './Icon'
+import { dropUnfilled } from '../data/starters'
 import { useT } from '../utils/lang'
 
 // Dec 7 (Jade): the Hope Ambassador application was one long page (every skill,
@@ -59,6 +61,7 @@ export default function AmbassadorApply({ user, profile, skillOptions, onSent, o
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const headRef = useRef(null)
+  const howRef = useRef(null)
 
   // Each new step: bring the form into view and move focus to its question, so
   // screen readers say it (it sits low on the Profile page).
@@ -81,7 +84,8 @@ export default function AmbassadorApply({ user, profile, skillOptions, onSent, o
   }
 
   async function send() {
-    if (!howKnown.trim()) { setError('Tell us how you know this community, or who can vouch for you.'); return }
+    const how = dropUnfilled(howKnown).trim() // starter lines nobody filled in are left out
+    if (!how) { setError('Tell us how you know this community, or who can vouch for you.'); return }
     setSaving(true); setError('')
     // Details about you save right away. The Ambassador badge does not: an
     // admin hands it out when they approve the application, and the database
@@ -95,7 +99,7 @@ export default function AmbassadorApply({ user, profile, skillOptions, onSent, o
     if (waitingError) console.error('[AmbassadorApply] existing', waitingError)
     let app = waiting
     if (!waiting) {
-      const { data, error: appError } = await supabase.from('ambassador_applications').insert({ user_id: user.id, how_known: howKnown.trim() }).select('id, status, created_at').single()
+      const { data, error: appError } = await supabase.from('ambassador_applications').insert({ user_id: user.id, how_known: how }).select('id, status, created_at').single()
       if (appError) { console.error('[AmbassadorApply] apply', appError); setError('Something went wrong sending your application. Try again.'); setSaving(false); return }
       app = data
     }
@@ -150,7 +154,8 @@ export default function AmbassadorApply({ user, profile, skillOptions, onSent, o
         <p className="amb-signup-desc">{t('An admin reads every application, so VWB stays a place people can trust. A neighbor, a group, an event, or a name an admin can reach out to all work.')}</p>
         <div className="form-field">
           <label htmlFor="ambHowKnown">{t('How do you know this community, or who can vouch for you?')}</label>
-          <textarea id="ambHowKnown" value={howKnown} onChange={(e) => setHowKnown(e.target.value)} rows={3} />
+          <HelpMeStart kind="ambassador" text={howKnown} setText={setHowKnown} boxRef={howRef} />
+          <textarea id="ambHowKnown" ref={howRef} value={howKnown} onChange={(e) => setHowKnown(e.target.value)} rows={5} />
         </div>
         <div className="form-field">
           <label htmlFor="ambAbout">{t('Anything else? (you can skip this)')}</label>

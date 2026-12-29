@@ -14,7 +14,9 @@ import VillagePeople, { VillageNewMembers } from '../components/VillagePeople'
 import { useWideScreen } from '../hooks/useWideScreen'
 import '../desktop-chats.css'
 import { sendVillagePost, fetchVillageBodies, editVillagePost, fetchVillageEditHistory } from '../lib/e2ee'
+import HelpMeStart from '../components/HelpMeStart'
 import Icon from '../components/Icon'
+import { dropUnfilled, goToBlank, hasUnfilled } from '../data/starters'
 import { askConfirm, tell } from '../components/AdminDialog'
 import { calmMotion } from '../utils/motion'
 import { useT, getLang } from '../utils/lang'
@@ -482,7 +484,9 @@ export default function Campfire({ pane = false }) {
 
   async function sendMessage(e) {
     e.preventDefault()
-    if (!newMsg.trim() || sending || !activeBoardId) return
+    // Starter lines nobody filled in are left out of the hello.
+    const words = (introHint && !editing ? dropUnfilled(newMsg) : newMsg).trim()
+    if (!words || sending || !activeBoardId) return
     setSending(true)
 
     // Editing one of your own messages
@@ -518,7 +522,7 @@ export default function Campfire({ pane = false }) {
     }
 
     if (activeBoard?.scrambled) {
-      const text = newMsg.trim()
+      const text = words
       const res = await sendVillagePost({ boardId: activeBoardId, senderId: user.id, text, replyTo: replyTo?.id })
       if (res.status !== 'sent') {
         tell(res.status === 'not-ready' ? t('Your phone is still getting its lock ready. Try again in a moment.') : t('Could not send your message. Try again.'), { tone: 'error' })
@@ -532,7 +536,7 @@ export default function Campfire({ pane = false }) {
       setSending(false)
       return
     }
-    const row = { user_id: user.id, body: newMsg.trim(), village_id: activeBoard?.village_id || null, board_id: activeBoardId }
+    const row = { user_id: user.id, body: words, village_id: activeBoard?.village_id || null, board_id: activeBoardId }
     if (replyTo) row.reply_to = replyTo.id
     const { data, error } = await supabase.from('campfire_messages').insert(row).select('id').single()
     if (error) {
@@ -959,10 +963,16 @@ export default function Campfire({ pane = false }) {
           <Icon name="lock" /> {t('Scrambled test: only people in this village chat can read these messages. VWB cannot.')}{sendNote ? ' ' + sendNote : ''}
         </p>
       )}
-      {introHint && !editing && (
+      {/* Once the hello has starter lines in it, their note takes this line's place. */}
+      {introHint && !editing && !hasUnfilled(newMsg) && (
         <p style={{ margin: 0, padding: '0.5rem 1rem 0', borderTop: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--accent)', fontSize: '0.9rem', lineHeight: 1.4 }}>
           {t('Say hello. Add what you like doing and how you would like to be involved in your community.')}
         </p>
+      )}
+      {introHint && !editing && (
+        <div className="cf-help-start">
+          <HelpMeStart kind="hello" text={newMsg} setText={setNewMsg} boxRef={inputRef} show />
+        </div>
       )}
       <div className="cf-compose" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', padding: '0.75rem 1rem', borderTop: introHint && !editing ? 'none' : '1px solid var(--border)', background: 'var(--surface)' }}>
         <textarea
@@ -973,13 +983,16 @@ export default function Campfire({ pane = false }) {
           onKeyDown={e => {
             // On a phone, Enter makes a new line and the Send button sends. On a computer, Enter sends and Shift+Enter makes a new line.
             const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches
-            if (e.key === 'Enter' && !e.shiftKey && !touch) sendMessage(e)
+            // While the hello still has blanks, Enter goes to the next one. Send still sends.
+            if (e.key === 'Enter' && !e.shiftKey && !touch) {
+              if (introHint && !editing && hasUnfilled(newMsg)) { e.preventDefault(); goToBlank(inputRef.current) } else sendMessage(e)
+            }
             if (e.key === 'Escape') cancelComposeMode()
           }}
           placeholder={editing ? t('Edit your message...') : t('Say something...')}
           aria-label={editing ? t('Edit your message') : t('Message the Village Square')}
           disabled={sending}
-          style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', minHeight: '44px', maxHeight: '40vh', padding: '0.6rem 0.875rem', borderRadius: '1.25rem', border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text-strong)', fontSize: '1rem', lineHeight: 1.35, outline: 'none', resize: 'none', fontFamily: 'inherit' }}
+          style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', minHeight: '44px', maxHeight: introHint && !editing ? '24vh' : '40vh', padding: '0.6rem 0.875rem', borderRadius: '1.25rem', border: '1px solid var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text-strong)', fontSize: '1rem', lineHeight: 1.35, outline: 'none', resize: 'none', fontFamily: 'inherit' }}
         />
         <button
           onClick={sendMessage}
