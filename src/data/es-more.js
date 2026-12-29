@@ -6099,6 +6099,9 @@ const more = {
   // Nov 24: My Cottage columns.
   "What's happening": 'Qué está pasando',
   'Do something': 'Hacer algo',
+  // Help me start (Dec 29)
+  'Help me start': 'Ayúdeme a empezar',
+  "Lines you leave blank won't be sent.": 'Las líneas que deje en blanco no se enviarán.',
 }
 
 export default more

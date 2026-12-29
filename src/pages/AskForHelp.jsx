@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import AddressHint from '../components/AddressHint'
+import HelpMeStart from '../components/HelpMeStart'
+import { dropUnfilled } from '../data/starters'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../supabaseClient'
@@ -70,6 +72,9 @@ export default function AskForHelp() {
     const [audienceOrg, setAudienceOrg] = useState('')
     const [openHours, setOpenHours] = useState('24')
     const [description, setDescription] = useState(repost?.description || '')
+    const descriptionRef = useRef(null)
+    // What gets posted: starter lines nobody filled in are left out.
+    const words = dropUnfilled(description).trim()
     // An old 'flexible' request asked again becomes 'this_week', since Flexible is no longer a choice.
     const [urgency, setUrgency] = useState(repost?.urgency === 'flexible' ? 'this_week' : (repost?.urgency || 'today'))
     const [maxHelpers, setMaxHelpers] = useState(repost && repost.max_helpers !== undefined ? repost.max_helpers : 1)
@@ -205,7 +210,7 @@ export default function AskForHelp() {
             setError('Please choose what kind of help you need.')
             return
         }
-        if (!description.trim()) {
+        if (!words) {
             setError('Please describe what you need.')
             return
         }
@@ -215,7 +220,7 @@ export default function AskForHelp() {
             const { error: editError } = await supabase.rpc('edit_help_request', {
                 p_id: editId,
                 p_skill: skillNeeded,
-                p_description: description.trim(),
+                p_description: words,
                 p_urgency: urgency,
                 p_max_helpers: maxHelpers,
                 p_neighborhood: neighborhood.trim() || null,
@@ -249,7 +254,7 @@ export default function AskForHelp() {
         const row = {
             requester_id: user.id,
             skill_needed: skillNeeded,
-            description: description.trim(),
+            description: words,
             urgency,
             max_helpers: maxHelpers,
             neighborhood: neighborhood.trim(),
@@ -464,8 +469,10 @@ export default function AskForHelp() {
 
                 <div className="form-field">
                     <label htmlFor="description">{t("What's going on?")}</label>
+                    <HelpMeStart kind={forOther ? 'askOther' : 'ask'} text={description} setText={setDescription} boxRef={descriptionRef} />
                     <textarea
                         id="description"
+                        ref={descriptionRef}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder={forOther ? aboutThem('What does {name} need? Leave out their address and anything private.', 'What {do} {they} need? Leave out {their} address and anything private.') : t("Describe your situation. Be as specific as you're comfortable with.")}
@@ -632,7 +639,7 @@ export default function AskForHelp() {
                         {neighborhood.trim() && <span className="feed-card-hood"> {t('in {place}', { place: neighborhood.trim() })}</span>}
                     </div>
                     {forOther && forName.trim() && <span className="for-line">{t('For {name}', { name: forName.trim() })}</span>}
-                    <p className={'feed-card-desc' + (description.trim() ? '' : ' ask-preview-empty')}>{description.trim() || t('What you write shows here.')}</p>
+                    <p className={'feed-card-desc' + (words ? '' : ' ask-preview-empty')}>{words || t('What you write shows here.')}</p>
                     {helperOpt && <p className="ask-preview-line">{t('Looking for: {who}', { who: t(helperOpt.label) })}</p>}
                 </div>
                 <p className="ask-preview-note">{t('Neighbors see your name and the town you typed. Never your address.')}</p>
