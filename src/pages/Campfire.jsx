@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { isSimpleView } from '../utils/simpleView'
 import { useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom'
 import { useChatScroll } from '../hooks/useChatScroll'
+import { useHeadWrap } from '../hooks/useHeadWrap'
 import { useAuth } from '../context/AuthContext'
 import { useUnreadCount } from '../context/UnreadCountContext'
 import { supabase } from '../supabaseClient'
@@ -161,6 +162,9 @@ export default function Campfire({ pane = false }) {
   boardRef.current = activeBoardId
   const isVillageBoard = !!activeBoard?.village_id
   const inVillage = isVillageBoard && memberSet.has(activeBoard.village_id)
+  // Dec 29: the header's buttons move under the title when a word would sit under one.
+  const headRef = useRef(null)
+  useHeadWrap(headRef, [activeBoard?.name, activeBoard?.village_id, inVillage, pane, getLang()])
   // A Sister Campfire: the shared chat between two Sister Villages. You only see the ones you joined.
   const isSister = !!activeBoard?.sister_a
   const sisterClosed = isSister && activeBoard.archived
@@ -648,15 +652,16 @@ export default function Campfire({ pane = false }) {
   return (
     <div onClick={() => { if (openMsgMenu) setOpenMsgMenu(null) }} style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--surface)' }}>
       {/* Nov 10 (Jade): at big text the header stays one short row (index.css "Room to read"). */}
-      <div className="cf-head" style={{ position: 'sticky', top: 0, zIndex: 100, padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+      <div ref={headRef} className="cf-head" style={{ position: 'sticky', top: 0, zIndex: 100, padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--surface)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         {!pane && <button onClick={() => goBack(activeBoard?.village_id ? '/village/' + activeBoard.village_id : '/')} aria-label={t('Back')} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '1.5rem', cursor: 'pointer', minWidth: 44, minHeight: 44 }}>&#8592;</button>}
         <div className="cf-head-info" style={{ minWidth: 0, flex: '1 1 auto' }}>
           <h1 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span><Icon name={activeBoard?.village_id ? 'chat-bubble' : 'megaphone'} /></span> {activeBoard?.village_id ? t('{name} village chat', { name: activeBoard.name }) : t('The Village Square')}
+            <span className="cf-head-icon"><Icon name={activeBoard?.village_id ? 'chat-bubble' : 'megaphone'} /></span> <span className="cf-head-title">{activeBoard?.village_id ? t('{name} village chat', { name: activeBoard.name }) : t('The Village Square')}</span>
           </h1>
           <p className="convo-context" style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{activeBoard ? (activeBoard.village_id ? t('Part of the Village Square, where all village chats live') : activeBoard.event_id ? t('Response Camp') + (activeBoard.archived ? t(', closed') : '') : activeBoard.sister_a ? t('Sister Campfire') + (activeBoard.archived ? t(', closed') : '') : t('{name} board', { name: activeBoard.name })) : t('Announcements and village chats')}</p>
         </div>
-        {!isSimpleView() && activeBoard?.village_id && <button onClick={() => navigate('/village/' + activeBoard.village_id)} aria-label={t('Village page')} title={t('Village page')} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.3rem', padding: '0.25rem', marginLeft: 'auto', minWidth: '44px', minHeight: '44px' }}><Icon name="compass" /></button>}
+        <div className="cf-head-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto', flex: 'none' }}>
+        {!isSimpleView() && activeBoard?.village_id && <button onClick={() => navigate('/village/' + activeBoard.village_id)} aria-label={t('Village page')} title={t('Village page')} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.3rem', padding: '0.25rem', minWidth: '44px', minHeight: '44px' }}><Icon name="compass" /></button>}
         {isVillageBoard && inVillage && (
           <button onClick={() => setShowPeople(true)} aria-label={t('People in {name}', { name: activeBoard.name }) + (removalRequests.some(r => r.requested_by !== user.id) ? t(', a removal request needs a second member') : '')} title={t('People')} style={{ position: 'relative', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.3rem', padding: '0.25rem', minWidth: '44px', minHeight: '44px' }}>
             <Icon name="people" />
@@ -664,6 +669,7 @@ export default function Campfire({ pane = false }) {
           </button>
         )}
         <button onClick={() => setShowSettings(true)} aria-label={t('Village Square settings')} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.3rem', padding: '0.25rem', minWidth: '44px', minHeight: '44px' }} title={t('Settings')}><Icon name="gear" /></button>
+        </div>
       </div>
 
       <div className="cf-pick-row" style={{ padding: '0.5rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
@@ -671,7 +677,7 @@ export default function Campfire({ pane = false }) {
           {/* Dec 29: the spoken name is the words on the button, with a few hidden words added for screen readers. */}
           <span className="sr-only">{t('Change chat. Now in')} </span>
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeBoard?.name || t('Pick a chat')}</span>
-          {otherUnread > 0 && <span role="status" style={{ minWidth: '1.4rem', height: '1.4rem', padding: '0 0.35rem', boxSizing: 'border-box', borderRadius: '999px', background: 'var(--warn)', color: 'var(--on-accent)', fontSize: '0.8125rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{otherUnread > 99 ? '99+' : otherUnread}<span className="sr-only"> {t('new in other chats')},</span></span>}
+          {otherUnread > 0 && <span role="status" style={{ minWidth: '1.4rem', height: '1.4rem', padding: '0 0.35rem', boxSizing: 'border-box', borderRadius: '999px', background: 'var(--warn)', color: 'var(--on-accent)', fontSize: '0.8125rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><span aria-hidden="true">{otherUnread > 99 ? '99+' : otherUnread}</span><span className="sr-only">{otherUnread === 1 ? t('1 new in other chats') : t('{n} new in other chats', { n: otherUnread > 99 ? '99+' : otherUnread })},</span></span>}
           {orderedBoards.length > 1 && <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--accent)' }}>{t('{n} chats', { n: orderedBoards.length })}</span>}
           <span aria-hidden="true">&#9662;</span>
         </button>

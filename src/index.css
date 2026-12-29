@@ -8075,6 +8075,16 @@ h1[data-tr~="what"] { padding-right: 52px !important; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) h1 { font-size: 1rem !important; line-height: 1.2; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) .convo-context { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :is(html.text-larger, html.text-largest) :is(.convo-header, .cf-head) > button { flex: none; padding: 0 !important; }
+:is(html.text-larger, html.text-largest) .cf-head-actions > button { flex: none; padding: 0 !important; }
+:is(html.text-larger, html.text-largest) .cf-head-actions { gap: 8px !important; }
+/* Dec 29 (Jade): the village chat title never runs under its buttons. When a letter of the title
+   would sit under one (hooks/useHeadWrap.js), the title takes the whole top row, and Back and
+   the other buttons share the row under it: Back on the left, the rest on the right. */
+.cf-head.cf-head-wrap { flex-wrap: wrap; row-gap: 4px; }
+.cf-head-wrap > .cf-head-info { flex: 1 1 100% !important; min-width: 0 !important; }
+.cf-head-wrap > button { order: 2; }
+.cf-head-wrap > .cf-head-actions { order: 3; }
+.cf-head-wrap .cf-head-title { min-width: 0; overflow-wrap: anywhere; }
 :is(html.text-larger, html.text-largest) .convo-header-info { min-width: 0; flex: 1 1 auto; }
 :is(html.text-larger, html.text-largest) .cf-pick-row { padding: 4px 6px !important; }
 :is(html.text-larger, html.text-largest) .cf-pick { min-height: 44px !important; padding: 0 0.6rem !important; }
@@ -8688,6 +8698,13 @@ html.places-on:is(.text-large, .text-larger, .text-largest) { --places-h: calc(4
 .cf-help-start p { margin: 0; }
 /* Big text: the note is read aloud but not shown, so Send stays on the screen. */
 html.text-larger .cf-help-start p, html.text-largest .cf-help-start p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Dec 29 (Jade): big text with the first hello showing. A slimmer Help me start (still 44px tall),
+   a box at most two lines tall that scrolls inside, and less empty room in the chat above,
+   so the box and Send stay on a 320 by 800 phone. Words stay the same size. */
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start { padding-top: 4px; }
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start .help-me-start { margin: 0 0 4px; padding: 4px 14px; }
+:is(html.text-large, html.text-larger, html.text-largest) .cf-help-start + .cf-compose textarea { max-height: calc(3.9rem + 2px) !important; }
+:is(html.text-large, html.text-larger, html.text-largest) [role="log"]:has(~ .cf-help-start) { padding-top: 4px !important; padding-bottom: 4px !important; }
 .amb-apply-nav .btn { min-height: 48px; }
 
 /* Dec 8: a message this device can't open (sent before the device was set up) */
