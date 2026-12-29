@@ -2207,6 +2207,12 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
 }
 
+/* Dec 29: chat areas you can tab to. The ring sits just inside the edge. */
+.chat-log-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
 .convo-empty {
   text-align: center;
   color: var(--text-secondary);

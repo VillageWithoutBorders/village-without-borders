@@ -667,10 +667,12 @@ export default function Campfire({ pane = false }) {
       </div>
 
       <div className="cf-pick-row" style={{ padding: '0.5rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
-        <button type="button" className="cf-pick" onClick={() => { setPickerOpen(true); setPickerSearch('') }} aria-haspopup="dialog" aria-expanded={pickerOpen} aria-label={t('Change chat. Now in {name}', { name: activeBoard?.name || t('no chat') })} style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0 1rem', borderRadius: '12px', border: '1px solid var(--accent)', background: 'var(--success-bg)', color: 'var(--accent)', fontWeight: 700, fontSize: '1rem', cursor: 'pointer', textAlign: 'left' }}>
+        <button type="button" className="cf-pick" onClick={() => { setPickerOpen(true); setPickerSearch('') }} aria-haspopup="dialog" aria-expanded={pickerOpen} style={{ width: '100%', minHeight: '48px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0 1rem', borderRadius: '12px', border: '1px solid var(--accent)', background: 'var(--success-bg)', color: 'var(--accent)', fontWeight: 700, fontSize: '1rem', cursor: 'pointer', textAlign: 'left' }}>
+          {/* Dec 29: the spoken name is the words on the button, with a few hidden words added for screen readers. */}
+          <span className="sr-only">{t('Change chat. Now in')} </span>
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeBoard?.name || t('Pick a chat')}</span>
-          {otherUnread > 0 && <span role="status" aria-label={otherUnread + ' new in other chats'} style={{ minWidth: '1.4rem', height: '1.4rem', padding: '0 0.35rem', boxSizing: 'border-box', borderRadius: '999px', background: 'var(--warn)', color: 'var(--on-accent)', fontSize: '0.8125rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{otherUnread > 99 ? '99+' : otherUnread}</span>}
-          {orderedBoards.length > 1 && <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--accent)' }}>{orderedBoards.length} chats</span>}
+          {otherUnread > 0 && <span role="status" style={{ minWidth: '1.4rem', height: '1.4rem', padding: '0 0.35rem', boxSizing: 'border-box', borderRadius: '999px', background: 'var(--warn)', color: 'var(--on-accent)', fontSize: '0.8125rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{otherUnread > 99 ? '99+' : otherUnread}<span className="sr-only"> {t('new in other chats')},</span></span>}
+          {orderedBoards.length > 1 && <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--accent)' }}>{t('{n} chats', { n: orderedBoards.length })}</span>}
           <span aria-hidden="true">&#9662;</span>
         </button>
       </div>
@@ -816,7 +818,8 @@ export default function Campfire({ pane = false }) {
         </div>
       )}
 
-      <div ref={containerRef} onScroll={onScroll} className="hide-scrollbar" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('Village Square messages')} style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column' }}>
+      {/* Dec 29: tabIndex lets a keyboard reach and scroll the chat, even before it has any buttons in it. */}
+      <div ref={containerRef} onScroll={onScroll} className="hide-scrollbar chat-log-scroll" tabIndex={0} role="log" aria-live="polite" aria-relevant="additions" aria-label={activeBoard?.name ? t('{name} messages', { name: activeBoard.name }) : t('Village Square messages')} style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column' }}>
         {loading && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{t('Loading...')}</p>}
 
         {!loading && visibleMessages.length === 0 && (

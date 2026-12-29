@@ -908,13 +908,14 @@ export default function Messages({ embedded = false, onOpen, selectedId }) {
 
       {!loading && showCampfireCard && (
         <div className="message-card" style={{ position: 'relative', borderLeft: '3px solid #e8833a' }}>
-          <div onClick={() => navigate('/village-square')} role="button" tabIndex={0} aria-label={t('Open Village Square') + (campfire.unread ? ', ' + t('new messages') : '')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/village-square') } }} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div onClick={() => navigate('/village-square')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/village-square') } }} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span aria-hidden="true" style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--warn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', flexShrink: 0 }}><Icon name="megaphone" /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="message-card-header">
                 <span className="message-card-name" style={{ fontWeight: campfire.unread ? 800 : 600 }}>
                   {t('Village Square')}
                   {campfire.unread && <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent)', marginLeft: '6px' }} />}
+                  {campfire.unread && <span className="sr-only">, {t('new messages')}</span>}
                 </span>
                 {campfire.last && <span className="message-card-time" style={{ color: campfire.unread ? 'var(--accent)' : undefined }}>{formatTime(campfire.last.created_at)}</span>}
               </div>
@@ -935,7 +936,7 @@ export default function Messages({ embedded = false, onOpen, selectedId }) {
         const followUp = convoSettings[c.id]?.follow_up
         return (
         <div key={c.id} className={'message-card' + (selectedId === c.id ? ' message-card-on' : '')} style={{ position: 'relative', cursor: 'grab', opacity: draggingConvo === c.id ? 0.5 : 1, borderLeft: isPinned ? '3px solid var(--accent)' : 'none' }} draggable onDragStart={(e) => { setDraggingConvo(c.id); e.dataTransfer.setData('text/plain', c.id) }} onDragEnd={() => { setDraggingConvo(null); setDropTarget(null) }}>
-          <div onClick={() => openConvo(c)} role="button" tabIndex={0} aria-current={selectedId === c.id ? 'true' : undefined} aria-label={t('Open conversation with {name}', { name: c.otherName }) + (unread ? ', ' + t('unread') : '') + (followUp ? ', ' + t('marked follow up') : '')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openConvo(c) } }} style={{ cursor: 'pointer', paddingRight: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div onClick={() => openConvo(c)} role="button" tabIndex={0} aria-current={selectedId === c.id ? 'true' : undefined} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openConvo(c) } }} style={{ cursor: 'pointer', paddingRight: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <AvatarDisplay url={c.otherAvatar} userId={c.otherId} size={40} />
             <div style={{ flex: 1, minWidth: 0 }}>
             <div className="message-card-header">
@@ -945,6 +946,7 @@ export default function Messages({ embedded = false, onOpen, selectedId }) {
                 {followUp && <span style={{ marginRight: '4px' }} title={t('Follow up')}><Icon name="flag" /></span>}
                 <UserName userId={c.otherId} name={c.otherName} />
                 {unread && <span style={{ display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", background: "var(--accent)", marginLeft: "6px", flexShrink: 0 }} />}
+                {(unread || followUp) && <span className="sr-only">{unread ? ', ' + t('unread') : ''}{followUp ? ', ' + t('marked follow up') : ''}</span>}
               </span>
               <span className="message-card-time" style={{ color: unread ? "var(--accent)" : undefined }}>{formatTime(c.lastMessageAt)}</span>
             </div>

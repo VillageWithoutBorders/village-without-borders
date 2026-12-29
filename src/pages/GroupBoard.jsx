@@ -728,7 +728,8 @@ export default function GroupBoard({ pane = false, boardId = null, onOpen, onClo
           <button type="button" className="group-post-delete gb-parent" onClick={() => goChat(parentId)} title={parentName || undefined}>{'\u2190 '}{t('Back to the general chat')}</button>
         </nav>
       )}
-      <div className="convo-messages" ref={containerRef} onScroll={onScroll} role="log" aria-live="polite" aria-label={t('{name} board', { name: group.name })}>
+      {/* Dec 29: tabIndex lets a keyboard reach and scroll the board, even before it has any buttons in it. */}
+      <div className="convo-messages chat-log-scroll" ref={containerRef} onScroll={onScroll} tabIndex={0} role="log" aria-live="polite" aria-label={t('{name} board', { name: group.name })}>
         <p className="group-lock-note"><Icon name="lock" /> {t('Only members can read this board. Not even VWB can.')}</p>
         {group.steward_offer_to === user.id && (
           <div className="group-offer" role="status">
