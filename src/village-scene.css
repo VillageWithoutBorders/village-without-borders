@@ -953,6 +953,11 @@ html.simple .vs-page.vs-page-path::after { display: none; }
 /* The map magnifier floats on the map, top left, across from Edit (Oct 28). */
 .vs-zoom-fab-wrap { position: absolute; left: 10px; top: 10px; z-index: 25; }
 .vs-zoom-fab-wrap .vs-zoom-btn { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); border-color: var(--vs-gold, #f2c763); }
+/* Dec 30: no room for both side by side (big text, 200% zoom, long words):
+   Edit drops one row under Zoom in, still on the right. MapBuilder sets data-fabs. */
+[data-fabs='stack'] > .vs-edit-fab-wrap { top: calc(10px + var(--vs-zoom-h, 44px) + 8px); left: 10px; }
+[data-fabs='stack'] > .vs-edit-fab-wrap > .vs-edit-fab { max-width: 100%; white-space: normal; text-align: left; line-height: 1.2; }
+[data-fabs='stack'] > .vs-edit-fab-wrap > .vs-edit-menu { max-width: 100%; }
 /* While editing the old under-map row is gone; nothing else needs its space. */
 .vs-page-path:has(.vs-arrange-on) > .vs-map-under { display: none; }
 

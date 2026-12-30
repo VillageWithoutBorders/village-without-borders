@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DECOR_PIECES, BACKGROUNDS, HAS_SEASONS, backgroundSrc, DEFAULT_WORLDS } from '../data/worldElements'
 import { supabase } from '../supabaseClient'
 import { askConfirm } from './AdminDialog'
@@ -568,6 +568,53 @@ export function useMapBuilder({ spots, initial, onSave, base }) {
   // Do the name tags show right now (without pointing at a place)?
   const [canHover] = useState(() => { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } catch { return false } })
   const namesShowing = world.labels === 'show' || (world.labels !== 'hide' && !canHover)
+
+  // Name tags stay inside the map frame (Dec 30, Jade: "Charter" was cut off at the left
+  // edge in the fairy skin). A tag sits centered under its place, so near an edge it can
+  // poke out, more so with big text or longer Spanish words. Slide it in just enough.
+  // Fit at the whole-map view only: zoomed in, the tag scales with the map and keeps its slide.
+  const fitTagsRef = useRef(null)
+  fitTagsRef.current = () => {
+    const frame = outerRef.current, layer = sceneRef.current
+    if (!frame) return
+    // Zoom in (top left) and Edit (top right) would run into each other on a narrow map,
+    // at big text or long words like "Edit toadstool": then Edit drops one row, still on the right.
+    const zoomWrap = frame.querySelector(':scope > .vs-zoom-fab-wrap')
+    const editBtn = frame.querySelector(':scope > .vs-edit-fab-wrap > .vs-edit-fab')
+    if (zoomWrap && editBtn) {
+      const stack = zoomWrap.offsetWidth + editBtn.offsetWidth + 28 > frame.clientWidth
+      if (stack) { frame.dataset.fabs = 'stack'; frame.style.setProperty('--vs-zoom-h', zoomWrap.offsetHeight + 'px') } else delete frame.dataset.fabs
+    }
+    if (!layer || zoomRef.current.z !== 1) return
+    const box = frame.getBoundingClientRect()
+    const pad = 4
+    for (const tag of layer.querySelectorAll('.vs-el .vs-lab')) {
+      tag.style.translate = ''
+      const r = tag.getBoundingClientRect()
+      if (!r.width) continue
+      let dx = 0, dy = 0
+      if (r.width > box.width - pad * 2) dx = box.left + pad - r.left
+      else if (r.left < box.left + pad) dx = box.left + pad - r.left
+      else if (r.right > box.right - pad) dx = box.right - pad - r.right
+      if (r.bottom > box.bottom - pad) dy = box.bottom - pad - r.bottom
+      else if (r.top < box.top + pad) dy = box.top + pad - r.top
+      if (dx || dy) tag.style.translate = Math.round(dx) + 'px ' + Math.round(dy) + 'px'
+    }
+  }
+  // After every draw (a place moved, words changed language, a tag changed).
+  useLayoutEffect(() => { fitTagsRef.current() })
+  // And when the frame or a tag changes size: screen turned, text size, fonts loading.
+  useEffect(() => {
+    const frame = outerRef.current, layer = sceneRef.current
+    if (!frame || typeof ResizeObserver === 'undefined') return
+    let raf = 0
+    const fit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitTagsRef.current()) }
+    const ro = new ResizeObserver(fit)
+    ro.observe(frame)
+    if (layer) for (const tag of layer.querySelectorAll('.vs-lab')) ro.observe(tag)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit).catch(() => {})
+    return () => { ro.disconnect(); cancelAnimationFrame(raf) }
+  }, [arrange, world.labels])
 
   return {
     spots, sceneRef, world, worldRef, layout, setWorld, saveWorld, commit, remember, undo, canUndo,
