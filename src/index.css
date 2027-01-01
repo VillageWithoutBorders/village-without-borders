@@ -6625,7 +6625,10 @@ html.calm-motion *, html.calm-motion *::before, html.calm-motion *::after {
 .cal-more > summary::-webkit-details-marker { display: none; }
 .cal-more > summary::after { content: '\25BE'; margin-left: 0.4rem; }
 .cal-more[open] > summary::after { content: '\25B4'; }
-.cal-more-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 0.5rem; width: min(300px, 80vw);
+.cal-more-body { position: absolute; left: 0; right: auto; top: calc(100% + 6px); z-index: 20; display: grid; gap: 0.5rem; width: min(300px, 80vw);
+  padding: 0.6rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+/* When the New event button is present, More sits at the right edge of the row. */
+.cal-top-row:has(> .btn-primary) .cal-more-body { left: auto; right: 0; }
   padding: 0.6rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
 .cal-more-body .btn { min-height: 48px; }
 .cal-filters { margin: 0 0 0.75rem; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); }
